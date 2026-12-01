@@ -21,7 +21,8 @@
  * - mode / update:mode: 'structured' or 'raw', controlled
  * - defaultMode: the first face (default 'structured')
  * - rawHeight: the raw editor's height (default 400px)
- * - rawOptions: the format's own options (JSON: { mode: 'text' | 'tree' | 'table' })
+ * - rawOptions: the format's own options (JSON: { mode: 'text' | 'tree' | 'table' };
+ *   YAML: { modes: ['text', 'tree', 'form'] }, default text, and tree with a schema)
  * - label, showToggle
  * - guardInvalid: stay on the raw face while its text is invalid (default true)
  * - invalidMessage: the message then shown (default from the catalogue)
@@ -167,6 +168,23 @@ watch(
   }
 )
 
+// The YAML face with a schema (#5656): the schema and the secret options, its tree's eye revealing one secret
+const secretFaceProps = computed(() =>
+  props.format === 'yaml' && props.schema
+    ? {
+        schema: props.schema,
+        secretMask: props.secretMask,
+        canReveal: props.canReveal,
+        revealSecret: props.revealSecret,
+        revealSecrets: props.revealSecrets,
+        revealTimeout: props.revealTimeout,
+      }
+    : {}
+)
+function onRawReveal(path: ValuePath): void {
+  emit('reveal', { paths: [pathKey(path)] })
+}
+
 /** From a problem in the raw face: the structured face, at its field */
 async function openProblem(path: ValuePath | string): Promise<void> {
   viewMode.value = 'structured'
@@ -228,8 +246,10 @@ defineExpose({ viewMode, invalid })
         :modelValue="rawModel"
         :height="rawHeight"
         :options="rawOptions"
+        v-bind="secretFaceProps"
         @update:modelValue="onRaw"
         @invalid="onInvalid"
+        @reveal="onRawReveal"
       />
     </div>
 

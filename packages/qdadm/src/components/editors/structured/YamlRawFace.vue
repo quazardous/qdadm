@@ -1,28 +1,52 @@
 <script setup lang="ts">
 /**
- * The YAML face of StructuredField (#5333), on VanillaYamlEditor's text view.
+ * The YAML face of StructuredField (#5333), on VanillaYamlEditor.
  * Registered by '@quazardous/qdadm/editors/yaml'.
  *
  * The value is written as YAML when it changes from outside, and read back
  * from each valid text: comments typed in the text do not survive a trip
  * through the structured face, which knows only the value.
+ *
+ * With a schema (#5656): the text and the tree by default (`options.modes`
+ * chooses), and the secret options passed to the editor. In the tree, a
+ * secret's eye asks `revealSecret` and shows the value in its field only;
+ * the text keeps the mask StructuredField wrote, since the text is the value.
  */
-import { ref, watch } from 'vue'
-import { parseYaml } from '@quazardous/vanilla-yamleditor'
+import { computed, ref, watch } from 'vue'
+import { parseYaml, type JsonSchema, type YamlEditorMode, type YamlPath, type YamlSecretMaskOption } from '@quazardous/vanilla-yamleditor'
 import VanillaYamlEditor from '../yaml/VanillaYamlEditor.vue'
+import { pathKey } from './schemaForm'
 
 const props = withDefaults(
   defineProps<{
     modelValue?: unknown
     height?: string
-    options?: Record<string, unknown>
+    /** `modes`: the views, e.g. ['text', 'tree', 'form'] (default text, and tree with a schema) */
+    options?: { modes?: YamlEditorMode[] } & Record<string, unknown>
+    schema?: Record<string, unknown> | null
+    secretMask?: YamlSecretMaskOption
+    canReveal?: boolean
+    revealSecret?: ((path: YamlPath) => Promise<string>) | null
+    revealSecrets?: ((paths: YamlPath[]) => Promise<Record<string, string>>) | null
+    revealTimeout?: number
   }>(),
-  { height: '400px', options: () => ({}) }
+  {
+    height: '400px',
+    options: () => ({}),
+    schema: null,
+    secretMask: undefined,
+    canReveal: false,
+    revealSecret: null,
+    revealSecrets: null,
+    revealTimeout: undefined,
+  }
 )
 
 const emit = defineEmits<{
   'update:modelValue': [value: unknown]
   invalid: [invalid: boolean]
+  /** A secret shown in the tree: its path, never its value */
+  reveal: [path: YamlPath]
 }>()
 
 /** A value as YAML text, through the peer's own YAML document */
@@ -57,14 +81,31 @@ function onText(next: string): void {
   sent = parsed.value ?? null
   emit('update:modelValue', sent)
 }
+
+const modes = computed<YamlEditorMode[]>(() => props.options.modes ?? (props.schema ? ['text', 'tree'] : ['text']))
+
+/** One secret's value: `revealSecret`, else the batch call for that one path */
+const revealOne = computed(() => {
+  if (props.revealSecret) return props.revealSecret
+  const many = props.revealSecrets
+  if (!many) return undefined
+  return async (path: YamlPath) => (await many([path]))[pathKey(path)] ?? ''
+})
 </script>
 
 <template>
   <VanillaYamlEditor
     :modelValue="text"
-    :modes="['text']"
-    :modeSwitch="false"
+    :modes="modes"
+    :modeSwitch="modes.length > 1"
+    :mode="modes[0]"
     :height="height"
+    :schema="(schema ?? undefined) as JsonSchema | undefined"
+    :secretMask="secretMask"
+    :canReveal="canReveal && !!revealOne"
+    :revealSecret="revealOne"
+    :revealTimeout="revealTimeout"
+    :onReveal="(path: YamlPath) => emit('reveal', path)"
     @update:modelValue="onText"
   />
 </template>

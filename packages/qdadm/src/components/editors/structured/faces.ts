@@ -12,7 +12,8 @@ export type StructuredFormat = 'json' | 'yaml'
 
 /**
  * A raw face is a component that edits the value as text:
- * - props: `modelValue` (the value), `height`, `options` (the format's own, e.g. JSON `mode`)
+ * - props: `modelValue` (the value), `height`, `options` (the format's own, e.g. JSON `mode`);
+ *   the YAML face with a schema also gets `schema` and the secret options, and emits `reveal(path)` (#5656)
  * - emits: `update:modelValue` with each valid value, `invalid` with true / false
  */
 const faces = new Map<StructuredFormat, Component>()

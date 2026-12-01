@@ -303,3 +303,52 @@ describe('StructuredField from a schema (#5645)', () => {
     expect(w.emitted('changed').at(-1)[0]).toEqual(['debug'])
   })
 })
+
+describe('the YAML face with a schema (#5656)', () => {
+  // jsdom has no layout: CodeMirror measures text ranges
+  Range.prototype.getClientRects ??= () => []
+  Range.prototype.getBoundingClientRect ??= () => ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 })
+
+  const mountYaml = async (props = {}) => {
+    await import('../../src/components/editors/structured/registerYaml')
+    const w = mount(StructuredField, {
+      props: { modelValue: VALUE, schema: SCHEMA, format: 'yaml', defaultMode: 'raw', 'onUpdate:modelValue': (v) => w.setProps({ modelValue: v }), ...props },
+      global: { plugins: [PrimeVue] },
+    })
+    await flushPromises()
+    return w
+  }
+
+  it('the schema and the secret options reach the editor; text and tree by default', async () => {
+    const revealSecret = vi.fn(async () => 'hunter2-long')
+    const w = await mountYaml({ canReveal: true, revealSecret, secretMask: 'api', revealTimeout: 5000 })
+    const editor = w.findComponent({ name: 'VanillaYamlEditor' })
+    expect(editor.props('modes')).toEqual(['text', 'tree'])
+    expect(editor.props('schema')).toEqual(SCHEMA)
+    expect(editor.props('canReveal')).toBe(true)
+    expect(editor.props('secretMask')).toBe('api')
+    expect(editor.props('revealTimeout')).toBe(5000)
+    // The text is masked: no secret in it
+    expect(editor.props('modelValue')).not.toContain('hunter2')
+    // The editor's reveal goes up as StructuredField's, the path only, and changes nothing
+    expect(await editor.props('revealSecret')(['carrier', 'dhl', 'password'])).toBe('hunter2-long')
+    editor.props('onReveal')(['carrier', 'dhl', 'password'])
+    expect(w.emitted('reveal')).toEqual([[{ paths: ['carrier.dhl.password'] }]])
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('rawOptions.modes chooses the views; the batch call stands in for one secret', async () => {
+    const revealSecrets = vi.fn(async (paths) => ({ [pathKey(paths[0])]: 'v' }))
+    const w = await mountYaml({ rawOptions: { modes: ['text', 'tree', 'form'] }, canReveal: true, revealSecrets })
+    const editor = w.findComponent({ name: 'VanillaYamlEditor' })
+    expect(editor.props('modes')).toEqual(['text', 'tree', 'form'])
+    expect(await editor.props('revealSecret')(['carrier', 'dhl', 'api_key'])).toBe('v')
+  })
+
+  it('without a schema, the YAML face stays text only, with no secret option', async () => {
+    const w = await mountYaml({ schema: null, slots: undefined })
+    const editor = w.findComponent({ name: 'VanillaYamlEditor' })
+    expect(editor.props('modes')).toEqual(['text'])
+    expect(editor.props('canReveal')).toBe(false)
+  })
+})

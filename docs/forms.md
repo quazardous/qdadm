@@ -235,7 +235,7 @@ app (a page, the main file). Without it, the field says which import is missing.
 | `mode` / `v-model:mode` | Controlled face (`structured` \| `raw`) |
 | `defaultMode` | Initial face (default `structured`) |
 | `rawHeight` | The raw editor's height (default `400px`) |
-| `rawOptions` | The format's own options; JSON: `{ mode: 'text' \| 'tree' \| 'table' }` |
+| `rawOptions` | The format's own options; JSON: `{ mode: 'text' \| 'tree' \| 'table' }`; YAML: `{ modes: ['text', 'tree', 'form'] }`, the views offered (default the text, and the tree with a `schema`) |
 | `guardInvalid` | Block leaving the raw face while its text is invalid (default `true`); `@invalid` says when it changes |
 
 The YAML face writes the value as YAML and reads back each valid text; a comment
@@ -299,6 +299,12 @@ for `revealTimeout` ms (30000; `0` until hidden). `revealAll` adds « Reveal all
 secrets »; `revealSecrets(paths) => Promise<Record<pathText, string>>` fetches them
 in one call. A revealed value never enters the `v-model` nor the raw face. `@reveal`
 gives `{ paths }`, never the values, for the app's log. The app decides who may.
+
+In the YAML face, with a `schema`, the editor gets the schema and these options,
+and offers its text and its tree (`rawOptions.modes` chooses). The text keeps
+the masks, since the text is the value; in the tree, a secret's eye reveals it in
+its field, one at a time (« Reveal all » is the structured face's), and
+`@reveal` says so the same way.
 
 **Marks.** `original` (the value as loaded) marks each field that differs « modified »
 (a secret by its masks, `sk_live_•••••••• → sk_test_••••••••`), and `@changed` gives
