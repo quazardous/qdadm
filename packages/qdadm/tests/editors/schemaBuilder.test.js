@@ -111,7 +111,7 @@ describe('the schema read (#5587)', () => {
     const rules = sectionsOf(SCHEMA)[1].items
     expect(fieldKind(rules.properties.then, SCHEMA).kind).toBe('object')
     expect(fieldKind(rules.properties.then.properties.show, SCHEMA).kind).toBe('list')
-    expect(fieldKind(rules.properties.then.properties.route, SCHEMA)).toEqual({ kind: 'param', param: { type: 'text', suggestions: ['it', 'purchases.b2b'] } })
+    expect(fieldKind(rules.properties.then.properties.route, SCHEMA)).toEqual({ kind: 'param', param: { type: 'text', placeholder: 'it', suggestions: ['it', 'purchases.b2b'] } })
   })
 
   it('the key table: its keys, labels and value suggestions', () => {
@@ -123,7 +123,7 @@ describe('the schema read (#5587)', () => {
     const resolve = resolverOf(SCHEMA)
     const types = conditionTypes(resolve(SCHEMA.$defs.when), resolve)
     expect(Object.keys(types)).toEqual(['channel', 'kind'])
-    expect(types.channel.param).toEqual({ type: 'text', suggestions: ['supplier.sftp', 'supplier.price'] })
+    expect(types.channel.param).toEqual({ type: 'text', placeholder: 'supplier.sftp', suggestions: ['supplier.sftp', 'supplier.price'] })
     expect(types.kind.param.type).toBe('enum')
   })
 

@@ -104,6 +104,24 @@ const typeOf = (schema: JsonSchemaNode): string | undefined => {
   return typeof t === 'string' ? t : undefined
 }
 
+/**
+ * The values offered while typing (vanilla-yamleditor #5584): `x-suggestions`,
+ * else `examples` (read as suggestions before, #5585). The input stays free.
+ */
+export function suggestionsOf(schema: unknown): string[] {
+  if (!isObject(schema)) return []
+  const list = Array.isArray(schema['x-suggestions']) ? schema['x-suggestions'] : Array.isArray(schema.examples) ? schema.examples : []
+  return (list as unknown[]).filter((v) => typeof v === 'string' || typeof v === 'number').map(String)
+}
+
+/** An input's placeholder: `x-placeholder`, else the first of `examples` */
+export function placeholderOf(schema: unknown): string {
+  if (!isObject(schema)) return ''
+  if (typeof schema['x-placeholder'] === 'string') return schema['x-placeholder']
+  const first = Array.isArray(schema.examples) ? schema.examples[0] : undefined
+  return typeof first === 'string' || typeof first === 'number' ? String(first) : ''
+}
+
 /** A secret: `format: password` or `writeOnly: true` */
 export const isSecret = (schema: unknown): boolean => isObject(schema) && (schema.format === 'password' || schema.writeOnly === true)
 

@@ -130,9 +130,17 @@ describe('a text with suggestions (#5585)', () => {
   it('a string\'s examples become its suggestions, labelled by x-enumLabels', async () => {
     const { paramFromSchema } = await import('../../src/components/editors/yaml/rules/vocabulary')
     expect(paramFromSchema({ type: 'string', examples: ['it', 'supplier.*'], 'x-enumLabels': { it: 'IT' } }))
-      .toEqual({ type: 'text', suggestions: [{ value: 'it', label: 'IT' }, 'supplier.*'] })
+      .toEqual({ type: 'text', placeholder: 'it', suggestions: [{ value: 'it', label: 'IT' }, 'supplier.*'] })
     expect(paramFromSchema({ type: 'string' })).toEqual({ type: 'text' })
     // still free: any text fits
     expect(fitsParam({ type: 'text', suggestions: ['it'] }, 'anything.else')).toBe(true)
+  })
+
+  it("vanilla-yamleditor's keywords (#5646): x-suggestions first, examples[0] or x-placeholder the placeholder", async () => {
+    const { paramFromSchema } = await import('../../src/components/editors/yaml/rules/vocabulary')
+    expect(paramFromSchema({ type: 'string', 'x-suggestions': ['market.amazon', 'supplier.*'], examples: ['supplier.price'] }))
+      .toEqual({ type: 'text', placeholder: 'supplier.price', suggestions: ['market.amazon', 'supplier.*'] })
+    expect(paramFromSchema({ type: 'string', 'x-placeholder': 'a channel or a prefix' }))
+      .toEqual({ type: 'text', placeholder: 'a channel or a prefix' })
   })
 })

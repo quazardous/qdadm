@@ -35,6 +35,7 @@ const SCHEMA = {
   $defs: { secret: { type: 'string', format: 'password' } },
   properties: {
     name: { type: 'string', title: 'Name', description: 'Shown to customers' },
+    channel: { type: 'string', 'x-suggestions': ['market.amazon', 'supplier.*'], examples: ['supplier.price'] },
     debug: { type: 'boolean' },
     timeout: { type: 'integer', minimum: 1, 'x-label': 'seconds' },
     level: { enum: ['info', 'warn'] },
@@ -47,7 +48,7 @@ const SCHEMA = {
         type: 'object',
         properties: {
           login: { type: 'string' },
-          password: { $ref: '#/$defs/secret', description: 'Set on 2026-11-20' },
+          password: { $ref: '#/$defs/secret', description: 'The carrier password', 'x-placeholder': 'Set on 2026-11-20; unchanged if empty' },
           api_key: { type: 'string', writeOnly: true },
         },
       },
@@ -228,6 +229,19 @@ describe('QdSchemaForm (#5645)', () => {
     expect(w.find('[data-loose-problems]').text()).toContain('Lost')
     expect(w.find('details[data-path="carrier"]').attributes('open')).toBeDefined()
     expect(w.find('details[data-path="carrier.dhl"]').attributes('open')).toBeDefined()
+  })
+
+  it("vanilla-yamleditor's keywords (#5646): x-suggestions a datalist, examples[0] the placeholder, a secret's help x-placeholder", () => {
+    const w = mountForm({ modelValue: { ...VALUE, carrier: { dhl: { login: 'me', password: '' } } } })
+    const input = w.find('[data-path="channel"] input')
+    expect(input.attributes('placeholder')).toBe('supplier.price')
+    const list = w.find(`datalist#${input.attributes('list')}`)
+    expect(list.findAll('option').map((o) => o.attributes('value'))).toEqual(['market.amazon', 'supplier.*'])
+    // An empty secret: its x-placeholder, not its description
+    expect(w.find('[data-path="carrier.dhl.password"] input').attributes('placeholder')).toBe('Set on 2026-11-20; unchanged if empty')
+    // A set one: the mask, its x-placeholder under it
+    const set = mountForm()
+    expect(set.find('[data-path="carrier.dhl.password"]').text()).toContain('Set on 2026-11-20; unchanged if empty')
   })
 
   it('the app replaces a field, or adds under it', () => {

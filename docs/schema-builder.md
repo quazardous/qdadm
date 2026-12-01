@@ -32,13 +32,13 @@ A working page: the demo's « Log rules » (`packages/demo/src/modules/ops`).
 
 | Schema | Drawn as |
 |---|---|
-| `string` | a text input; `examples` are offered while typing, the text staying free |
+| `string` | a text input; `x-suggestions` (else `examples`) are offered while typing, the text staying free; `x-placeholder` (else `examples[0]`) is its placeholder |
 | `enum` | a select, labelled by `x-enumLabels` |
 | `number`, `integer`, `boolean` | a number input, a checkbox |
 | `string` with `x-qd-param: threshold` (or `x-widget: threshold`) | an operator and a number: `>= 20%` (`x-unit: '%'`) |
 | `array` of strings or numbers | a list: add, remove |
 | `object` with `properties` | its fields, nested |
-| `object` with `propertyNames.enum` (or `additionalProperties` of a scalar type) | a **key table**: keys from the list (labelled by `x-enumLabels`), or free keys; each with a text, its suggestions from `additionalProperties.examples` |
+| `object` with `propertyNames.enum` (or `additionalProperties` of a scalar type) | a **key table**: keys from the list (labelled by `x-enumLabels`), or free keys; each with a text, its suggestions from `additionalProperties`'s `x-suggestions` (else `examples`) |
 | `object` with `propertyNames.enum` and `maxProperties: 1` | a keyed threshold: `{ refused_ratio: ">= 20%" }` |
 | `x-widget: conditions` | an `all` / `any` tree (the [rule builder](rule-builder.md)'s), its condition types read from the node's `oneOf` |
 | `x-widget: <name>` | the app's handler of that name |
@@ -64,7 +64,7 @@ is wrapped in `all` when a second condition is added, or in the group chosen.
       { "required": ["any"], "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/when" } } } }
     ] },
     "condition": { "oneOf": [
-      { "title": "Channel", "required": ["channel"], "properties": { "channel": { "type": "string", "examples": ["supplier.*"] } } },
+      { "title": "Channel", "required": ["channel"], "properties": { "channel": { "type": "string", "x-suggestions": ["supplier.*"] } } },
       { "title": "Kind", "required": ["kind"], "properties": { "kind": { "enum": ["warning", "error"] } } }
     ] }
   }

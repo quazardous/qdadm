@@ -91,8 +91,10 @@ the one `YamlConfigEditor` already loads:
 - the actions are the `properties` of the rules' `then`.
 
 A parameter is an `enum` (labels in `x-enumLabels`), a number, a boolean, a
-string with `x-qd-param: threshold` (`x-unit: '%'`), a string with `examples`
-(its suggestions, labelled by `x-enumLabels`), an object with one property
+string with `x-qd-param: threshold` (`x-unit: '%'`), a string with
+`x-suggestions` (offered while typing, labelled by `x-enumLabels`; `examples`
+stand in when there is none), its placeholder `x-placeholder` or `examples[0]`
+(vanilla-yamleditor's keywords), an object with one property
 drawn from `propertyNames.enum` and `maxProperties: 1` (a keyed threshold, its
 units in `x-units`), else a text.
 

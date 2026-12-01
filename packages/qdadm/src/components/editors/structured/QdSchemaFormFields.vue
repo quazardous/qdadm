@@ -14,7 +14,7 @@ import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
 import QdSchemaFormSecret from './QdSchemaFormSecret.vue'
-import { fieldKind, fieldsOf, pathKey, type FieldKind, type JsonSchemaNode, type ValuePath } from './schemaForm'
+import { fieldKind, fieldsOf, pathKey, placeholderOf, suggestionsOf, type FieldKind, type JsonSchemaNode, type ValuePath } from './schemaForm'
 import { SlotOutlet, useSchemaForm } from './schemaFormContext'
 
 defineOptions({ name: 'QdSchemaFormFields' })
@@ -40,6 +40,10 @@ interface Field {
   label: string
   badge: string
   help: string
+  /** A secret's help: `x-placeholder`, else `description` */
+  secretHelp: string
+  placeholder: string
+  suggestions: string[]
 }
 
 const fields = computed<Field[]>(() =>
@@ -57,6 +61,9 @@ const fields = computed<Field[]>(() =>
       label: typeof schema?.title === 'string' ? schema.title : key,
       badge: typeof schema?.['x-label'] === 'string' ? (schema['x-label'] as string) : '',
       help: typeof schema?.description === 'string' ? schema.description : '',
+      secretHelp: typeof schema?.['x-placeholder'] === 'string' ? (schema['x-placeholder'] as string) : typeof schema?.description === 'string' ? schema.description : '',
+      placeholder: placeholderOf(schema),
+      suggestions: suggestionsOf(schema),
     }
   })
 )
@@ -154,7 +161,7 @@ function removeChip(f: Field, i: number): void {
           </span>
         </div>
 
-        <QdSchemaFormSecret v-if="f.kind.kind === 'secret'" :value="f.value" :path="f.path" :input-id="ctx.id(f.path)" :help="f.help" :label="f.label" />
+        <QdSchemaFormSecret v-if="f.kind.kind === 'secret'" :value="f.value" :path="f.path" :input-id="ctx.id(f.path)" :help="f.secretHelp" :label="f.label" />
         <ToggleSwitch
           v-else-if="f.kind.kind === 'boolean'"
           :inputId="ctx.id(f.path)"
@@ -168,6 +175,7 @@ function removeChip(f: Field, i: number): void {
           :modelValue="typeof f.value === 'number' ? f.value : null"
           :min="f.kind.min"
           :max="f.kind.max"
+          :placeholder="f.placeholder || undefined"
           :useGrouping="false"
           :maxFractionDigits="f.kind.integer ? 0 : 10"
           :disabled="ctx.readOnly()"
@@ -187,17 +195,25 @@ function removeChip(f: Field, i: number): void {
           :modelValue="(f.value as string) ?? ''"
           autoResize
           rows="3"
+          :placeholder="f.placeholder || undefined"
           :disabled="ctx.readOnly()"
           @update:modelValue="(v: string) => ctx.update(f.path, v)"
         />
-        <InputText
-          v-else-if="f.kind.kind === 'text'"
-          :id="ctx.id(f.path)"
-          :type="f.kind.inputType"
-          :modelValue="(f.value as string) ?? ''"
-          :disabled="ctx.readOnly()"
-          @update:modelValue="(v: string | undefined) => ctx.update(f.path, v ?? '')"
-        />
+        <template v-else-if="f.kind.kind === 'text'">
+          <InputText
+            :id="ctx.id(f.path)"
+            :type="f.kind.inputType"
+            :modelValue="(f.value as string) ?? ''"
+            :placeholder="f.placeholder || undefined"
+            :list="f.suggestions.length ? `${ctx.id(f.path)}-list` : undefined"
+            :autocomplete="f.suggestions.length ? 'off' : undefined"
+            :disabled="ctx.readOnly()"
+            @update:modelValue="(v: string | undefined) => ctx.update(f.path, v ?? '')"
+          />
+          <datalist v-if="f.suggestions.length" :id="`${ctx.id(f.path)}-list`" data-suggestions>
+            <option v-for="o in f.suggestions" :key="o" :value="o"></option>
+          </datalist>
+        </template>
         <div v-else-if="f.kind.kind === 'chips'" class="qd-schema-chips" data-chips>
           <span v-for="(c, i) in (Array.isArray(f.value) ? f.value : [])" :key="i" class="qd-schema-chip">
             {{ c }}

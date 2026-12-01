@@ -267,7 +267,7 @@ from the JSON Schema: a config sheet needs no hand-written form.
 | `boolean` | a switch |
 | `integer` / `number` | a number (`minimum`, `maximum`) |
 | `enum` | a choice |
-| `string`, `format: uri` / `email` / `date` | a text input of that type |
+| `string`, `format: uri` / `email` / `date` | a text input of that type; `x-suggestions` (else `examples`) offered while typing, `x-placeholder` (else `examples[0]`) its placeholder |
 | `string`, `format: textarea` | a text area |
 | array of strings | chips |
 | `object` (`properties`, `additionalProperties`) | a group that folds, with its dotted path |
@@ -279,7 +279,8 @@ badge. Local `$ref`s are resolved. Groups are open down to `openDepth` (2), and
 deeper ones open when they hold a change or a problem.
 
 **Secrets.** A secret's input is masked and stays empty: its mask (or its help,
-when it holds no value) is the placeholder. Typed, it sets the value; emptied, it
+`x-placeholder` else `description`, when it holds no value) is the placeholder;
+with a mask, that help shows under it. Typed, it sets the value; emptied, it
 puts back the value it had; left blank, nothing changes. In the raw face a secret
 is its mask only: a mask left as it is keeps the secret, a key removed comes back
 (removing its whole object removes it), anything else typed there is a new secret.

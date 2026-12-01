@@ -15,6 +15,7 @@
 import { isSeq, parseDocument } from 'yaml'
 import { addKey, setValue, type YamlPath } from '@quazardous/vanilla-yamleditor'
 import { COMBINATORS, paramFromSchema, type ParamSpec, type RuleVocabulary, type TermSpec } from '../rules/vocabulary'
+import { suggestionsOf } from '../../structured/schemaForm'
 
 export type JsonSchema = Record<string, unknown>
 const SERIALIZE = { lineWidth: 0, minContentWidth: 0 } as const
@@ -132,7 +133,7 @@ function keyTable(s: JsonSchema, resolve: (s: unknown) => JsonSchema): FieldKind
   const names = isObj(s.propertyNames) && Array.isArray(s.propertyNames.enum) ? (s.propertyNames.enum as unknown[]).map(String) : []
   const labels = (isObj(s['x-enumLabels']) ? s['x-enumLabels'] : {}) as Record<string, string>
   const values = isObj(s.additionalProperties) ? resolve(s.additionalProperties) : {}
-  const suggestions = Array.isArray(values.examples) ? (values.examples as unknown[]).filter((v) => typeof v === 'string' || typeof v === 'number').map(String) : []
+  const suggestions = suggestionsOf(values)
   return { kind: 'keyTable', keys: names.map((value) => (labels[value] ? { value, label: labels[value] } : { value })), free: !names.length, suggestions }
 }
 
