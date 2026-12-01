@@ -373,6 +373,14 @@ export default `core:
       tb: TB
   # VanillaYamlEditor and YamlConfigEditor (#4303)
   yamlEditor:
+    # Secrets (#5649)
+    secretPlaceholder: Unchanged if left empty
+    secretShow: Show
+    secretHide: Hide
+    secretReveal: Show the current value
+    secretRevealFailed: The value could not be shown
+    secretHidden: "••••••"
+    secretChanged: "•••••• (changed)"
     text: Text
     tree: Tree
     form: Form

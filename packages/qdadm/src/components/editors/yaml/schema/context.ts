@@ -14,6 +14,13 @@ export interface SchemaBuilderContext {
   handlers: () => SchemaHandlers
   readOnly: () => boolean
   reveal: (path: YamlPath) => void
+  /** Secrets (#5649): a set secret's mask, and its value revealed on the app's terms */
+  secretMask: (path: YamlPath, value: unknown) => string | null
+  canRevealSecret: () => boolean
+  revealedSecret: (path: YamlPath) => string | undefined
+  revealPending: (path: YamlPath) => boolean
+  revealSecret: (path: YamlPath) => void
+  hideSecret: (path: YamlPath) => void
 }
 
 const KEY: InjectionKey<SchemaBuilderContext> = Symbol('qd-schema-builder')

@@ -15,7 +15,7 @@
 import { isSeq, parseDocument } from 'yaml'
 import { addKey, setValue, type YamlPath } from '@quazardous/vanilla-yamleditor'
 import { COMBINATORS, paramFromSchema, type ParamSpec, type RuleVocabulary, type TermSpec } from '../rules/vocabulary'
-import { suggestionsOf } from '../../structured/schemaForm'
+import { isSecret, suggestionsOf } from '../../structured/schemaForm'
 
 export type JsonSchema = Record<string, unknown>
 const SERIALIZE = { lineWidth: 0, minContentWidth: 0 } as const
@@ -87,6 +87,8 @@ export type FieldKind =
   | { kind: 'object' }
   | { kind: 'conditions'; vocabulary: RuleVocabulary }
   | { kind: 'handler'; name: string }
+  /** `format: password` / `writeOnly` (#5649): masked, empty, revealed on the app's terms */
+  | { kind: 'secret' }
   | { kind: 'raw' }
 
 const BUILT_IN = ['conditions', 'keyTable', 'threshold', 'list'] as const
@@ -105,6 +107,7 @@ export function fieldKind(raw: unknown, root: unknown, handlers: readonly string
   if (widget === 'keyTable') return keyTable(s, resolve)
   if (widget === 'list') return { kind: 'list', item: paramFromSchema(resolve(s.items)) }
   if (widget && !(BUILT_IN as readonly string[]).includes(widget)) return { kind: 'raw' }
+  if (isSecret(s)) return { kind: 'secret' }
   const type = typeOf(s)
   if (Array.isArray(s.enum) || s['x-qd-param'] === 'threshold') return { kind: 'param', param: paramFromSchema(s) }
   if (type === 'string' || type === 'number' || type === 'integer' || type === 'boolean') return { kind: 'param', param: paramFromSchema(s) }
@@ -237,6 +240,8 @@ export function fitsKind(k: FieldKind, value: unknown): boolean {
       return isObj(value)
     case 'conditions':
       return isObj(value)
+    case 'secret':
+      return value === null || value === undefined || typeof value === 'string' || typeof value === 'number'
     case 'raw':
       return false
     default:

@@ -16,6 +16,7 @@ import QdSchemaFields from './QdSchemaFields.vue'
 import QdSchemaKeyTable from './QdSchemaKeyTable.vue'
 import QdSchemaValueList from './QdSchemaValueList.vue'
 import { removeAt, setAt } from '../rules/ruleDoc'
+import QdSecretInput from '../../structured/QdSecretInput.vue'
 import { fieldKind, fitsKind, resolverOf } from './schemaModel'
 import { useSchemaBuilder } from './context'
 import type { YamlPath } from '@quazardous/vanilla-yamleditor'
@@ -41,6 +42,20 @@ const drawn = computed(() => kind.value.kind !== 'param' ? fitsKind(kind.value, 
 const description = computed(() => (typeof resolved.value.description === 'string' ? tOr(resolved.value.description, resolved.value.description) : ''))
 const handler = computed(() => (kind.value.kind === 'handler' ? ctx.handlers()[kind.value.name] ?? null : null))
 const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trimEnd()
+/** A secret's help (#5649): `x-placeholder`, else `description` */
+const secretHelp = computed(() => {
+  const s = resolved.value as Record<string, unknown>
+  const text = typeof s['x-placeholder'] === 'string' ? s['x-placeholder'] : description.value
+  return text ? tOr(text, text) : ''
+})
+/** Typed: the new secret; emptied back to nothing: the key goes */
+function setSecret(next: unknown): void {
+  if (next === undefined) {
+    if (props.value !== undefined) ctx.apply((text) => removeAt(text, props.path))
+    return
+  }
+  ctx.apply((text) => setAt(text, props.path, next))
+}
 </script>
 
 <template>
@@ -55,6 +70,20 @@ const yamlOf = (v: unknown) => stringify(v, { lineWidth: 0 }).trimEnd()
       <template v-if="drawn && kind.kind === 'param'">
         <QdRuleParam :param="kind.param" :value="value" :path="path" :label="label || name" :read-only="ctx.readOnly()" @apply="ctx.apply" />
       </template>
+      <QdSecretInput
+        v-else-if="drawn && kind.kind === 'secret'"
+        :value="value"
+        :label="label || name"
+        :mask="ctx.secretMask(path, value)"
+        :help="secretHelp"
+        :can-reveal="ctx.canRevealSecret()"
+        :revealed="ctx.revealedSecret(path)"
+        :pending="ctx.revealPending(path)"
+        :read-only="ctx.readOnly()"
+        @update="setSecret"
+        @reveal="ctx.revealSecret(path)"
+        @hide="ctx.hideSecret(path)"
+      />
       <QdSchemaFields v-else-if="drawn && kind.kind === 'object'" :value="value" :schema="resolved" :path="path" />
       <QdSchemaKeyTable v-else-if="drawn && kind.kind === 'keyTable'" :value="value" :spec="kind" :path="path" :label="label || name" />
       <QdSchemaValueList v-else-if="drawn && kind.kind === 'list'" :value="value" :item="kind.item" :path="path" :label="label || name" />

@@ -399,6 +399,7 @@ npm install @quazardous/vanilla-yamleditor
 | `modeSwitch` | Show the view buttons (default `true`); the bar keeps its status. One offered view shows no buttons |
 | `lint` | Warn on valid YAML that is likely a typo, such as `port :: 8080` (default `true`); warnings never block a save |
 | `readOnly`, `height`, `mainMenuBar` | |
+| `secretMask`, `canReveal`, `revealSecret`, `revealTimeout`, `onReveal` | Secrets (`format: password` / `writeOnly`): what a set one shows, and its value seen on the app's terms (vanilla-yamleditor's options, passed as they are; `onReveal(path)` never gets the value) |
 
 `@status` gives the parsed value, the syntax errors and the problems after each change. While the text has a syntax error, the tree and form views are refused and the error shows at its line.
 
@@ -418,6 +419,16 @@ Saving is one gesture:
 If someone saved in between, the server answers 409 and the editor shows their version next to yours, with the keys they changed since you loaded it. You can load theirs, or keep yours and review it against theirs before saving.
 
 **History** lists past revisions (who, when, reason, diff). "Load this version" puts one back in the editor, and you save it like any other change. Leaving the page with unsaved changes asks first (`guard`, on by default). `readOnly` comes from the prop or from the loaded document; `mode`, `modes`, `modeSwitch` and `lint` go to the `VanillaYamlEditor` inside.
+
+**Secrets.** The schema's secrets (`format: password`, `writeOnly: true`) and
+`secretPaths` (paths the schema does not mark) are masked in the review, conflict
+and history diffs: `••••••` on both sides, `•••••• (changed)` after when the value
+changed. Only the display is masked: what is saved or restored is the real text.
+The editor and the builder show a secret masked and empty, with `secretMask`
+(`'full'`, `'api'`, `'none'`, a function, or masks by path); with `canReveal` and
+`revealSecret(path)`, an eye shows its value in its field for `revealTimeout` ms,
+and `@reveal` gives the path, never the value. The diff texts are
+`core.yamlEditor.secretHidden` / `secretChanged`. In the demo: Features › Log rules.
 
 `builder` (`true`, or `{ handlers }`) adds a **Builder** view: the whole document built by clicking, its structure read from the loaded schema ([schema-builder.md](schema-builder.md)).
 

@@ -74,7 +74,7 @@
     "yaml": "^2.8.4"
   },
   "peerDependencies": {
-    "@quazardous/vanilla-yamleditor": "^0.8.0",
+    "@quazardous/vanilla-yamleditor": "^0.9.0",
     "pinia": "^2.0.0 || ^3.0.0 || ^4.0.0",
     "postal-mime": ">=3.0.0",
     "primevue": "^4.0.0",
@@ -117,7 +117,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "@primeuix/themes": "^1.0.0",
-    "@quazardous/vanilla-yamleditor": "^0.8.0",
+    "@quazardous/vanilla-yamleditor": "^0.9.0",
     "@types/node": "^25.0.6",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/test-utils": "^2.4.6",

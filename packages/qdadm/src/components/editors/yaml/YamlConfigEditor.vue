@@ -18,10 +18,15 @@
  * same document: save, check, diff and history are unchanged. With
  * `builder`, a « Builder » view builds the whole document from its schema
  * (QdSchemaBuilder, #5587).
+ *
+ * Secrets (#5649): the schema's secrets (`format: password`, `writeOnly`) and
+ * `secretPaths` are masked in the review, conflict and history diffs; the
+ * editor and the builder show them masked, revealed through `canReveal` /
+ * `revealSecret` (`@reveal` gives the path, never the value).
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import Textarea from 'primevue/textarea'
-import { validate, yamlChangedPaths, type YamlEditorMode, type YamlEditorStatus, type YamlPath, type YamlProblem } from '@quazardous/vanilla-yamleditor'
+import { maskSecrets, validate, yamlChangedPaths, type YamlSecretMaskOption, type YamlEditorMode, type YamlEditorStatus, type YamlPath, type YamlProblem } from '@quazardous/vanilla-yamleditor'
 import QdButton from '../../base/QdButton.vue'
 import QdMessage from '../../base/QdMessage.vue'
 import SimpleDialog from '../../dialogs/SimpleDialog.vue'
@@ -58,6 +63,16 @@ interface Props {
   builder?: boolean | { handlers?: SchemaHandlers } | null
   /** Ms after the last edit before `update:text` (#5581) */
   textDelay?: number
+  /** Paths masked in the diffs besides the schema's secrets (`a.b`, `a[0]`) */
+  secretPaths?: (YamlPath | string)[]
+  /** What a set secret shows in the editor and the builder: 'full', 'api', 'none', a function, or masks by path */
+  secretMask?: YamlSecretMaskOption
+  /** May the user see a secret's value (the app checks the right) */
+  canReveal?: boolean
+  /** Fetch a secret's value for the user who asked */
+  revealSecret?: (path: YamlPath) => Promise<string>
+  /** How long a revealed secret stays shown, in ms (default 30000) */
+  revealTimeout?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -71,6 +86,11 @@ const props = withDefaults(defineProps<Props>(), {
   rules: null,
   builder: null,
   textDelay: 300,
+  secretPaths: () => [],
+  secretMask: undefined,
+  canReveal: false,
+  revealSecret: undefined,
+  revealTimeout: undefined,
 })
 
 const emit = defineEmits<{
@@ -79,6 +99,8 @@ const emit = defineEmits<{
   'update:dirty': [dirty: boolean]
   /** The text being edited, after a pause (#5581): a live trial */
   'update:text': [text: string]
+  /** A secret was revealed (#5649): its path, never its value */
+  reveal: [path: YamlPath]
 }>()
 
 const { tOr } = useI18n()
@@ -209,6 +231,25 @@ function goToKey(path: YamlPath) {
   reviewOpen.value = false
   editorRef.value?.revealPath(path)
 }
+
+// --- The diffs, secrets masked (#5649): display only, the texts saved or restored stay whole ---
+
+function masked(before: string | undefined, after: string | undefined): { left: string; right: string } {
+  const a = before ?? ''
+  const b = after ?? ''
+  const schema = original.value?.schema
+  if (!schema && !props.secretPaths.length) return { left: a, right: b }
+  const out = maskSecrets(a, b, {
+    schema: schema ?? undefined,
+    secretPaths: props.secretPaths,
+    hidden: l('secretHidden', '••••••'),
+    changed: l('secretChanged', '•••••• (changed)'),
+  })
+  return { left: out.original, right: out.modified }
+}
+const reviewDiff = computed(() => (reviewOpen.value ? masked(original.value?.yaml, text.value) : { left: '', right: '' }))
+const conflictDiff = computed(() => (conflictOpen.value ? masked(conflict.value?.yaml, text.value) : { left: '', right: '' }))
+const historyDiff = computed(() => (historyOpen.value && selected.value ? masked(selected.value.before ?? '', selected.value.after) : { left: '', right: '' }))
 
 // --- Save: check → diff + reason → save ---
 
@@ -395,7 +436,12 @@ defineExpose({
       :schema="(original.schema as Record<string, unknown>)"
       :handlers="builderHandlers"
       :read-only="readOnly"
+      :secret-mask="secretMask"
+      :can-reveal="canReveal"
+      :reveal-secret="revealSecret"
+      :reveal-timeout="revealTimeout"
       @reveal="revealInText"
+      @secret-revealed="(path: YamlPath) => emit('reveal', path)"
     />
     <QdRuleBuilder
       v-if="original && rules && view === 'rules' && yamlDocument"
@@ -419,6 +465,11 @@ defineExpose({
       :lint="lint"
       :read-only="readOnly"
       :height="height"
+      :secret-mask="secretMask"
+      :can-reveal="canReveal"
+      :reveal-secret="revealSecret"
+      :reveal-timeout="revealTimeout"
+      :on-reveal="(path: YamlPath) => emit('reveal', path)"
       @status="onStatus"
     />
 
@@ -438,7 +489,7 @@ defineExpose({
         <button v-for="path in reviewKeys.shown" :key="keyLabel(path)" type="button" class="qd-yaml-config-key" @click="goToKey(path)">{{ keyLabel(path) }}</button>
         <span v-if="reviewKeys.more" class="qd-yaml-config-more">{{ l('moreKeys', '+{count} more', { count: reviewKeys.more }) }}</span>
       </p>
-      <PayloadDiff :left="original?.yaml ?? ''" :right="text" format="text" :labels="[l('before', 'Before'), l('after', 'After')]" max-height="24rem" />
+      <PayloadDiff :left="reviewDiff.left" :right="reviewDiff.right" format="text" :labels="[l('before', 'Before'), l('after', 'After')]" max-height="24rem" />
       <div class="qd-yaml-config-reason">
         <label for="qd-yaml-reason">{{ l('reason', 'Reason') }} *</label>
         <Textarea id="qd-yaml-reason" v-model="reason" rows="3" auto-resize :placeholder="l('reasonPlaceholder', 'Why this change? It goes into the history.')" />
@@ -452,7 +503,7 @@ defineExpose({
         <code v-for="path in conflictKeys.shown" :key="keyLabel(path)" class="qd-yaml-config-key">{{ keyLabel(path) }}</code>
         <span v-if="conflictKeys.more" class="qd-yaml-config-more">{{ l('moreKeys', '+{count} more', { count: conflictKeys.more }) }}</span>
       </p>
-      <PayloadDiff :left="conflict?.yaml ?? ''" :right="text" format="text" max-height="24rem" />
+      <PayloadDiff :left="conflictDiff.left" :right="conflictDiff.right" format="text" max-height="24rem" />
       <template #actions>
         <QdButton :label="l('takeTheirs', 'Load their version')" severity="secondary" outlined @click="takeTheirs" />
         <QdButton :label="l('keepMine', 'Keep mine and save over it')" severity="warn" @click="keepMine" />
@@ -479,7 +530,7 @@ defineExpose({
           </button>
         </div>
         <div v-if="selected">
-          <PayloadDiff :left="selected.before ?? ''" :right="selected.after" format="text" :labels="[l('before', 'Before'), l('after', 'After')]" max-height="26rem" />
+          <PayloadDiff :left="historyDiff.left" :right="historyDiff.right" format="text" :labels="[l('before', 'Before'), l('after', 'After')]" max-height="26rem" />
         </div>
       </div>
       <template #actions>

@@ -15,7 +15,7 @@
  *
  * Runtime props (#5469): an app's JavaScript build compiles qdadm's .vue.
  */
-import { computed, onBeforeUnmount, reactive, ref, useSlots, watch, type PropType } from 'vue'
+import { computed, ref, useSlots, watch, type PropType } from 'vue'
 import { useI18n } from '../../../i18n/useI18n'
 import QdSchemaFormFields from './QdSchemaFormFields.vue'
 import {
@@ -36,6 +36,7 @@ import {
   type ValuePath,
 } from './schemaForm'
 import { provideSchemaForm } from './schemaFormContext'
+import { useSecretReveal } from './secretReveal'
 
 const props = defineProps({
   // Any shape: the value edited (an object)
@@ -115,56 +116,13 @@ const looseProblems = computed(() => {
 })
 
 // --- Reveal ---
-const revealed = reactive<Record<string, string>>({})
-const pending = ref(new Set<string>())
-const timers = new Map<string, ReturnType<typeof setTimeout>>()
-
-const hide = (path: ValuePath): void => hideKey(pathKey(path))
-function hideKey(key: string): void {
-  delete revealed[key]
-  const timer = timers.get(key)
-  if (timer) clearTimeout(timer)
-  timers.delete(key)
-}
-function show(values: Record<string, string>, paths: ValuePath[]): void {
-  const keys: string[] = []
-  for (const path of paths) {
-    const key = pathKey(path)
-    if (!(key in values)) continue
-    revealed[key] = String(values[key])
-    keys.push(key)
-    const old = timers.get(key)
-    if (old) clearTimeout(old)
-    if (props.revealTimeout > 0) timers.set(key, setTimeout(() => hideKey(key), props.revealTimeout))
-  }
-  if (keys.length) emit('reveal', { paths: keys })
-}
-async function fetchSecrets(paths: ValuePath[]): Promise<Record<string, string>> {
-  if (props.revealSecrets) return (await props.revealSecrets(paths)) ?? {}
-  if (!props.revealSecret) return {}
-  const out: Record<string, string> = {}
-  await Promise.all(
-    paths.map(async (path) => {
-      out[pathKey(path)] = await props.revealSecret!(path)
-    })
-  )
-  return out
-}
-async function reveal(paths: ValuePath[]): Promise<void> {
-  if (!props.canReveal || (!props.revealSecret && !props.revealSecrets) || !paths.length) return
-  const keys = paths.map(pathKey)
-  pending.value = new Set([...pending.value, ...keys])
-  try {
-    show(await fetchSecrets(paths), paths)
-  } catch (err) {
-    console.warn('[qdadm] QdSchemaForm: revealing a secret failed', err)
-  } finally {
-    const next = new Set(pending.value)
-    keys.forEach((k) => next.delete(k))
-    pending.value = next
-  }
-}
-onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)))
+const { revealed, pending, reveal, hide, hideAll, enabled: revealEnabled } = useSecretReveal({
+  canReveal: () => props.canReveal,
+  revealSecret: () => props.revealSecret,
+  revealSecrets: () => props.revealSecrets,
+  timeout: () => props.revealTimeout,
+  onReveal: (paths) => emit('reveal', { paths }),
+})
 
 /** The secrets that hold a value: what « Reveal all » asks for */
 const setSecrets = computed(() =>
@@ -176,7 +134,7 @@ const setSecrets = computed(() =>
 const anyRevealed = computed(() => Object.keys(revealed).length > 0)
 const showRevealAll = computed(() => props.revealAll && props.canReveal && setSecrets.value.length > 0)
 function onRevealAll(): void {
-  if (anyRevealed.value) Object.keys(revealed).forEach(hideKey)
+  if (anyRevealed.value) hideAll()
   else void reveal(setSecrets.value)
 }
 
@@ -192,7 +150,7 @@ provideSchemaForm({
   originalAt: (path) => getAt(props.original, path),
   hasOriginal: () => props.original !== undefined,
   mask: (path, value) => maskOf(props.secretMask, path, value),
-  canReveal: () => props.canReveal && !!(props.revealSecret || props.revealSecrets),
+  canReveal: revealEnabled,
   revealed: () => revealed,
   reveal: (path) => reveal([path]),
   hide,

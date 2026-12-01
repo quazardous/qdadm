@@ -135,7 +135,7 @@ export class OpsDemoModule extends Module {
         path: 'log-rules',
         name: 'ops-log-rules',
         component: () => import('./pages/LogRulesPlayground.vue'),
-        meta: { layout: 'page' },
+        meta: { layout: 'page', navLabel: 'Log rules' },
       },
       {
         path: 'dashboard',

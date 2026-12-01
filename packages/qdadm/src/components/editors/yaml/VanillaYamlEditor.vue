@@ -11,6 +11,9 @@
  *
  * Schema titles and descriptions go through the catalogue, so they can be
  * i18n keys; the editor's own texts are core.yamlEditor.*.
+ *
+ * Secrets (vanilla-yamleditor 0.9, #5649): `secretMask`, `canReveal`,
+ * `revealSecret`, `revealTimeout` and `onReveal` are the lib's, passed as they are.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -21,6 +24,8 @@ import {
   type YamlEditorMode,
   type YamlEditorStatus,
   type YamlProblemInput,
+  type YamlPath,
+  type YamlSecretMaskOption,
 } from '@quazardous/vanilla-yamleditor'
 import '@quazardous/vanilla-yamleditor/styles.css'
 import { useI18n } from '../../../i18n/useI18n'
@@ -41,6 +46,16 @@ interface Props {
   readOnly?: boolean
   mainMenuBar?: boolean
   height?: string
+  /** What a set secret shows: 'full' (default), 'api', 'none', a function, or masks by path */
+  secretMask?: YamlSecretMaskOption
+  /** May the user see a secret's value (the app checks the right) */
+  canReveal?: boolean
+  /** Fetch a secret's value for the user who asked */
+  revealSecret?: (path: YamlPath) => Promise<string>
+  /** How long a revealed secret stays shown, in ms (default 30000) */
+  revealTimeout?: number
+  /** A secret was revealed: its path, never its value */
+  onReveal?: (path: YamlPath) => void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -55,6 +70,11 @@ const props = withDefaults(defineProps<Props>(), {
   readOnly: false,
   mainMenuBar: true,
   height: '400px',
+  secretMask: undefined,
+  canReveal: false,
+  revealSecret: undefined,
+  revealTimeout: undefined,
+  onReveal: undefined,
 })
 
 const emit = defineEmits<{
@@ -90,8 +110,22 @@ function labels() {
     empty: tOr('core.yamlEditor.empty', '(empty)'),
     alias: tOr('core.yamlEditor.alias', 'An alias, edit it in the text view'),
     count: n('count', '{count} entry', '{count} entries'),
+    secretPlaceholder: tOr('core.yamlEditor.secretPlaceholder', 'Unchanged if left empty'),
+    secretShow: tOr('core.yamlEditor.secretShow', 'Show'),
+    secretHide: tOr('core.yamlEditor.secretHide', 'Hide'),
+    secretReveal: tOr('core.yamlEditor.secretReveal', 'Show the current value'),
+    secretRevealFailed: tOr('core.yamlEditor.secretRevealFailed', 'The value could not be shown'),
   }
 }
+
+/** The secret options, as the lib takes them */
+const secretProps = () => ({
+  secretMask: props.secretMask,
+  canReveal: props.canReveal,
+  revealSecret: props.revealSecret,
+  revealTimeout: props.revealTimeout,
+  onReveal: props.onReveal,
+})
 
 /** A schema title or description: an i18n key when the catalogue has it, else the text itself. */
 const translate = (text: string) => tOr(text, text)
@@ -111,6 +145,7 @@ onMounted(() => {
       lint: props.lint,
       readOnly: props.readOnly,
       mainMenuBar: props.mainMenuBar,
+      ...secretProps(),
       labels: labels(),
       translate,
       onChange: (text, status) => {
@@ -138,6 +173,10 @@ watch(
     editor?.updateProps({ schema: props.schema, validator: props.validator, problems: props.problems, lint: props.lint, readOnly: props.readOnly, mainMenuBar: props.mainMenuBar, modes: props.modes, modeSwitch: props.modeSwitch })
     if (editor) emit('status', editor.status())
   }
+)
+watch(
+  () => [props.secretMask, props.canReveal, props.revealSecret, props.revealTimeout, props.onReveal] as const,
+  () => editor?.updateProps(secretProps())
 )
 watch(locale, () => editor?.updateProps({ labels: labels() }))
 watch(

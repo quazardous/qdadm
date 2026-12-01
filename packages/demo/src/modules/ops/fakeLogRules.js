@@ -6,7 +6,7 @@
  */
 import { YamlConflictError } from '@quazardous/qdadm/editors/yaml'
 
-const KEY = 'qdadm-demo-log-rules'
+const KEY = 'qdadm-demo-log-rules-v2'
 
 const INITIAL = `# Log rules: the preprocessing normalizes a line, the rules route it.
 
@@ -18,6 +18,7 @@ preprocess:
     message: 'connexion sftp refusée (compte ou mot de passe)'
     extract: { supplier: '{script|dir}' } # who failed
     split: true
+    alert_token: whk_live_7f3a91c2d8e4
 rules:
   - name: prix d'achat invalide
     when: { all: [ { channel: supplier.price }, { kind: warning } ] }
@@ -49,6 +50,8 @@ export const SCHEMA = {
             additionalProperties: { type: 'string', examples: ['{script|dir}', '{host}', '{script}'] },
           },
           split: { type: 'boolean', title: 'One line per match' },
+          // A secret (#5649): masked in the builder, the editor and every diff
+          alert_token: { type: 'string', format: 'password', title: 'Alert webhook token', 'x-placeholder': 'Rotated quarterly; unchanged if empty' },
         },
       },
     },

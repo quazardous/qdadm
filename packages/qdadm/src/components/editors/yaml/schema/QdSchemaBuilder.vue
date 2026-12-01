@@ -20,6 +20,8 @@ import { useI18n } from '../../../../i18n/useI18n'
 import QdSchemaItems from './QdSchemaItems.vue'
 import { sectionsOf } from './schemaModel'
 import { provideSchemaBuilder, type SchemaHandlers } from './context'
+import { maskOf, pathKey, type SecretMaskOption } from '../../structured/schemaForm'
+import { useSecretReveal } from '../../structured/secretReveal'
 
 const props = defineProps({
   /** A vanilla-yamleditor document to edit (YamlConfigEditor's); else `modelValue` */
@@ -32,11 +34,21 @@ const props = defineProps({
   /** The app's widgets, by their `x-widget` name: props value, path, schema, readOnly; emit update(value) or apply(patch) */
   handlers: { type: Object as PropType<SchemaHandlers>, default: () => ({}) },
   readOnly: { type: Boolean, default: false },
+  /** Secrets (#5649): what a set one shows ('full', 'api', 'none', a function, or masks by path) */
+  secretMask: { type: [String, Function, Object] as PropType<SecretMaskOption>, default: undefined },
+  /** May the user see a secret's value (the app checks the right) */
+  canReveal: { type: Boolean, default: false },
+  /** Fetch a secret's value for the user who asked */
+  revealSecret: { type: Function as PropType<(path: YamlPath) => Promise<string>>, default: null },
+  /** How long a revealed secret stays shown, in ms; 0: until hidden */
+  revealTimeout: { type: Number, default: 30000 },
 })
 const emit = defineEmits<{
   (e: 'update:modelValue', text: string): void
   /** « Edit in the text »: the path to show in the text view */
   (e: 'reveal', path: YamlPath): void
+  /** A secret shown to the user: its path, never its value */
+  (e: 'secret-revealed', path: YamlPath): void
 }>()
 const { tOr } = useI18n()
 const t = (key: string, fallback: string, params?: Record<string, unknown>) => tOr(`core.schemaBuilder.${key}`, fallback, params as never)
@@ -80,12 +92,24 @@ function apply(change: (text: string) => string): void {
   if (props.document) props.document.edit(() => next, 'qd-schema-builder')
   else emit('update:modelValue', next)
 }
+const secrets = useSecretReveal({
+  canReveal: () => props.canReveal,
+  revealSecret: () => props.revealSecret,
+  timeout: () => props.revealTimeout,
+  onReveal: (_keys, paths) => paths.forEach((path) => emit('secret-revealed', path as YamlPath)),
+})
 provideSchemaBuilder({
   apply,
   root: () => props.schema,
   handlers: () => props.handlers,
   readOnly: () => props.readOnly,
   reveal: (path) => emit('reveal', path),
+  secretMask: (path, value) => maskOf(props.secretMask, path, value),
+  canRevealSecret: secrets.enabled,
+  revealedSecret: (path) => secrets.revealed[pathKey(path)],
+  revealPending: (path) => secrets.pending.value.has(pathKey(path)),
+  revealSecret: (path) => void secrets.reveal([path]),
+  hideSecret: secrets.hide,
 })
 
 const sections = computed(() => sectionsOf(props.schema))

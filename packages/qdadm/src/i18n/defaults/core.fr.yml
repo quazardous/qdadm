@@ -371,6 +371,14 @@ core:
       tb: To
   # VanillaYamlEditor and YamlConfigEditor (#4303)
   yamlEditor:
+    # Secrets (#5649)
+    secretPlaceholder: Inchangé si laissé vide
+    secretShow: Montrer
+    secretHide: Cacher
+    secretReveal: Montrer la valeur actuelle
+    secretRevealFailed: La valeur n'a pas pu être affichée
+    secretHidden: "••••••"
+    secretChanged: "•••••• (modifié)"
     text: Texte
     tree: Arbre
     form: Formulaire
