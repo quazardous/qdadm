@@ -555,6 +555,18 @@ export default `core:
     empty: No rule yet.
     unparsable: "The YAML has syntax errors: fix them in the text first."
     failed: "That change could not be made: {error}"
+  # The form drawn from a schema (QdSchemaForm, #5645)
+  schemaForm:
+    modified: modified
+    revealSecret: Reveal the secret
+    hideSecret: Hide the secret
+    showTyped: Show what you typed
+    hideTyped: Hide what you typed
+    revealAll: Reveal all secrets
+    hideAll: Hide all secrets
+    addValue: Add a value
+    removeValue: "Remove {value}"
+    rawHint: Edit it in the raw face
   schemaBuilder:
     builder: Builder
     empty: No item yet.

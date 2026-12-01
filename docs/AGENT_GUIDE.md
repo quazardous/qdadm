@@ -66,7 +66,8 @@ npm test             # Run tests (from packages/qdadm)
 | ctx.domain / QdDomainBar / QdBadge | `qdadm/src/domain/` | A domain's bar on top of each of its pages: its navigation and its indicators, a row of mini cards under it, pills with badges once compact (on scroll or by choice); `sources`, reads its indicators share, refreshed by the entities they derive from ([dashboard.md](dashboard.md#a-domains-bar), [shared sources](dashboard.md#shared-sources)) |
 | features.edgeBar / useEdgeBar / QdEdgePanel | `qdadm/src/edge/`, `components/layout/QdEdgeBar.vue` | A thin bar on an edge of the layout, its tabs hooked onto it (badged), a panel over the content; the app's `panels(context)` gives global and contextual panels for the page's context ([edge-bar.md](edge-bar.md)) |
 | reconcileLayout / QdLayoutOrder / QdLayoutCatalogue | `qdadm/src/composables/useCardsArrangement.ts`, `components/layout/` | The layouts' shared core (catalogue, order, shown, instances with params, profiles) and blocks, under CardsDashboard and a domain bar's layout from the app ([layouts.md](layouts.md)) |
-| StructuredField | `qdadm/src/components/editors/structured/StructuredField.vue` | Structured ↔ raw JSON / YAML dual; the faces come with `/editors/json` and `/editors/yaml` |
+| StructuredField | `qdadm/src/components/editors/structured/StructuredField.vue` | Structured ↔ raw JSON / YAML dual; the faces come with `/editors/json` and `/editors/yaml`; with a `schema` and no slot, QdSchemaForm is its face |
+| QdSchemaForm | `qdadm/src/components/editors/structured/QdSchemaForm.vue` (model: `schemaForm.ts`) | A value's form from its JSON Schema: typed fields, groups, masked secrets (`secretMask`, reveal), changes and problems marked (docs/forms.md) |
 | JsonStructuredField | `qdadm/src/components/editors/JsonStructuredField.vue` | `StructuredField` with the JSON face (`/editors/json` subpath) |
 
 ### Composables (Vue)

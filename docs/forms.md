@@ -190,7 +190,8 @@ The go-to input for a **reference to another entity**, backed by
 | `JsonViewer` | main | Read-only formatted JSON with syntax highlighting |
 | `JsonEditorFoldable` | main | JSON editor with collapsible top-level sections (`:defaultExpanded`) |
 | `VanillaJsonEditor` | `/editors/json` | Full tree/text/table editor (`vanilla-jsoneditor`), **inline JSON-Schema validation** via `:schema` |
-| `StructuredField` | main | **Structured ↔ raw dual**, the raw face in JSON or YAML: a slot for your structured editor, a toggle to the raw editor |
+| `StructuredField` | main | **Structured ↔ raw dual**, the raw face in JSON or YAML: a slot for your structured editor, or a form drawn from a `schema`, and a toggle to the raw editor |
+| `QdSchemaForm` | main | A value's form drawn from its JSON Schema: typed fields, groups that fold, masked secrets (StructuredField's face from a schema) |
 | `JsonStructuredField` | `/editors/json` | `StructuredField` with the JSON face, under its JSON prop names |
 
 ```js
@@ -244,6 +245,73 @@ only the value.
 `JsonStructuredField` is `StructuredField` with `format="json"` under JSON names:
 `jsonValue`, `mode: 'json'`, `jsonHeight`, `jsonMode`, `guardInvalidJson`,
 `invalidJsonMessage`, `@json-error`.
+
+#### A form from a schema — `QdSchemaForm`
+
+Given a `schema` and no default slot, `StructuredField` draws its structured face
+from the JSON Schema: a config sheet needs no hand-written form.
+
+```vue
+<StructuredField
+  v-model="sheet" format="yaml" :schema="schema" :original="loaded" :problems="problems"
+  :secret-mask="{ 'carrier.*.api_key': 'api' }"
+  :can-reveal="mayReveal" :reveal-secret="(path) => api.secret(path.join('.'))" reveal-all
+  @changed="(paths) => (dirty = paths)" @reveal="({ paths }) => audit(paths)"
+>
+  <template #[expiresSlot]>Expires on 2027-02-28</template>   <!-- expiresSlot = 'field-extra-carrier.dhl.password' -->
+</StructuredField>
+```
+
+| Schema | Field |
+|---|---|
+| `boolean` | a switch |
+| `integer` / `number` | a number (`minimum`, `maximum`) |
+| `enum` | a choice |
+| `string`, `format: uri` / `email` / `date` | a text input of that type |
+| `string`, `format: textarea` | a text area |
+| array of strings | chips |
+| `object` (`properties`, `additionalProperties`) | a group that folds, with its dotted path |
+| `format: password` or `writeOnly: true` | a **secret** (below) |
+| anything else, or a key the schema does not list | read-only, to edit in the raw face |
+
+The label is `title`, else the key; the help is `description`; `x-label` adds a
+badge. Local `$ref`s are resolved. Groups are open down to `openDepth` (2), and
+deeper ones open when they hold a change or a problem.
+
+**Secrets.** A secret's input is masked and stays empty: its mask (or its help,
+when it holds no value) is the placeholder. Typed, it sets the value; emptied, it
+puts back the value it had; left blank, nothing changes. In the raw face a secret
+is its mask only: a mask left as it is keeps the secret, a key removed comes back
+(removing its whole object removes it), anything else typed there is a new secret.
+
+`secretMask` is vanilla-yamleditor's contract (#5644): `'full'` (default,
+`••••••••` for any value), `'api'` (an API key's letter prefix, then the dots:
+`sk_live_••••••••`), `'none'`, a function `(value, path) => string | null`, or
+masks by path (`{ 'api.token': 'api', 'stores.*.password': 'full' }`: the exact
+path wins, then the pattern with the fewest `*`). The mask runs on what the value
+holds: only `'full'` shows nothing of it. A server that never sends secrets sends
+them already masked and passes `(v) => v`.
+
+**Reveal.** With `canReveal` and `revealSecret(path) => Promise<string>`, an eye on
+a secret asks the app for its value and shows it in that field only, read-only,
+for `revealTimeout` ms (30000; `0` until hidden). `revealAll` adds « Reveal all
+secrets »; `revealSecrets(paths) => Promise<Record<pathText, string>>` fetches them
+in one call. A revealed value never enters the `v-model` nor the raw face. `@reveal`
+gives `{ paths }`, never the values, for the app's log. The app decides who may.
+
+**Marks.** `original` (the value as loaded) marks each field that differs « modified »
+(a secret by its masks, `sk_live_•••••••• → sk_test_••••••••`), and `@changed` gives
+the changed paths, from either face. `problems` (`[{ path, message }]`, the path as
+`a.b[0]` or segments) shows under its field, above the form when no field has that
+path, and as a list in the raw face whose items open the field.
+
+**Slots.** `#field-<path>` replaces a field (scope `{ value, path, schema, update,
+problems, changed }`), `#field-extra-<path>` adds under it. The path has dots, which
+a static `#name` reads as modifiers: name the slot through a dynamic `#[name]`.
+
+`changedPaths`, `secretPaths`, `isSecret`, `maskValue`, `unmaskValue`,
+`resolveSecretMask` and `secretMasks` are exported for an app's own code. In the
+demo: Features › Config sheet.
 
 #### Permissions as chips or YAML
 

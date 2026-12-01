@@ -1,0 +1,205 @@
+// The form drawn from a schema (#5645): fields, groups that fold, secrets, marks
+.qd-schema-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.qd-schema-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.qd-schema-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  > .p-inputtext,
+  > .p-inputnumber,
+  > .p-select,
+  > .p-textarea {
+    width: 100%;
+  }
+
+  &[data-changed] {
+    padding-left: 0.6rem;
+    border-left: 3px solid var(--qd-tone-warning, #d97706);
+  }
+}
+
+.qd-schema-form-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.qd-schema-form-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.qd-schema-form-badge {
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  background: var(--p-content-hover-background, #f1f5f9);
+  color: var(--p-text-muted-color, #64748b);
+}
+
+.qd-schema-form-changed {
+  font-size: 0.75rem;
+  color: var(--qd-tone-warning, #d97706);
+}
+
+.qd-schema-form-help {
+  color: var(--p-text-muted-color, #64748b);
+  font-size: 0.8rem;
+}
+
+.qd-schema-form-problem {
+  color: var(--qd-tone-critical, #dc2626);
+  font-size: 0.8rem;
+}
+
+.qd-schema-form-problems {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--qd-tone-critical, #dc2626);
+  font-size: 0.85rem;
+}
+
+.qd-schema-form-raw {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: var(--p-content-hover-background, #f1f5f9);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.qd-schema-form-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.qd-schema-form-reveal-all,
+.qd-schema-secret-eye,
+.qd-schema-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--p-text-muted-color, #64748b);
+  font: inherit;
+
+  &:hover:not(:disabled) {
+    color: var(--p-text-color, #334155);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.qd-schema-form-reveal-all {
+  font-size: 0.85rem;
+}
+
+.qd-schema-group {
+  border: 1px solid var(--p-content-border-color, #e2e8f0);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+
+  &[open] > .qd-schema-group-head {
+    margin-bottom: 0.6rem;
+  }
+
+  &[data-changed] {
+    border-left: 3px solid var(--qd-tone-warning, #d97706);
+  }
+}
+
+.qd-schema-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  // The fold mark: a flex summary loses the native one
+  &::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+    opacity: 0.6;
+  }
+
+  .qd-schema-group[open] > &::before {
+    transform: rotate(45deg);
+  }
+}
+
+.qd-schema-group-path {
+  color: var(--p-text-muted-color, #64748b);
+  font-family: var(--qd-font-mono, monospace);
+  font-size: 0.75rem;
+}
+
+.qd-schema-secret {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .qd-schema-secret-input {
+    width: 100%;
+    padding-right: 2.25rem;
+  }
+
+  &[data-secret='set'] .qd-schema-secret-input::placeholder {
+    color: var(--p-text-color, #334155);
+    letter-spacing: 0.05em;
+  }
+
+  .qd-schema-secret-eye {
+    position: absolute;
+    right: 0.5rem;
+  }
+}
+
+.qd-schema-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.qd-schema-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--p-content-hover-background, #f1f5f9);
+  font-size: 0.85rem;
+}
+
+.qd-schema-chip-input {
+  flex: 1 1 10rem;
+  min-width: 8rem;
+}

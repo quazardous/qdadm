@@ -79,6 +79,13 @@ export class OpsDemoModule extends Module {
         component: () => import('./pages/ConfKeysPage.vue'),
         meta: { layout: 'page', navLabel: 'Config keys' },
       },
+      // A form drawn from a schema, secrets masked (#5645)
+      {
+        path: 'conf-sheet',
+        name: 'ops-conf-sheet',
+        component: () => import('./pages/ConfSheetPage.vue'),
+        meta: { layout: 'page', navLabel: 'Config sheet' },
+      },
       {
         path: 'log-stream',
         name: 'ops-log-stream',
@@ -233,6 +240,7 @@ export class OpsDemoModule extends Module {
     ctx.navItem({ section: 'Features', route: 'ops-routing-rules', icon: 'pi pi-sitemap', label: 'Routing rules' })
     ctx.navItem({ section: 'Features', route: 'ops-log-rules', icon: 'pi pi-th-large', label: 'Log rules' })
     ctx.navItem({ section: 'Features', route: 'ops-conf-keys', icon: 'pi pi-list', label: 'Config keys' })
+    ctx.navItem({ section: 'Features', route: 'ops-conf-sheet', icon: 'pi pi-key', label: 'Config sheet' })
   }
 }
 

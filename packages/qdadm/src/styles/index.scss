@@ -50,6 +50,7 @@
 @use './settings-home';
 @use './edge-bar';
 @use './rule-builder';
+@use './schema-form';
 
 // Responsive styles (must be last for specificity)
 @use './responsive';

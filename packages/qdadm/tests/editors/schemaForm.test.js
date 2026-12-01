@@ -1,0 +1,291 @@
+/**
+ * The form drawn from a schema (#5645): fields by type, groups that fold,
+ * secrets masked (vanilla-yamleditor's secretMask contract), kept out of the
+ * raw face and revealed only into their field; changes and problems marked.
+ *
+ * Run: npm test
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import PrimeVue from 'primevue/config'
+import QdSchemaForm from '../../src/components/editors/structured/QdSchemaForm.vue'
+import StructuredField from '../../src/components/editors/structured/StructuredField.vue'
+import { registerStructuredFace } from '../../src/components/editors/structured/faces'
+import {
+  changedPaths,
+  fieldKind,
+  maskValue,
+  pathKey,
+  resolveSecretMask,
+  secretMasks,
+  secretPaths,
+  toPath,
+  unmaskValue,
+} from '../../src/components/editors/structured/schemaForm'
+
+// jsdom has no matchMedia: PrimeVue's Select asks it
+window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
+
+// Nor ResizeObserver: Textarea's autoResize
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+
+const SCHEMA = {
+  type: 'object',
+  $defs: { secret: { type: 'string', format: 'password' } },
+  properties: {
+    name: { type: 'string', title: 'Name', description: 'Shown to customers' },
+    debug: { type: 'boolean' },
+    timeout: { type: 'integer', minimum: 1, 'x-label': 'seconds' },
+    level: { enum: ['info', 'warn'] },
+    url: { type: 'string', format: 'uri' },
+    notes: { type: 'string', format: 'textarea' },
+    tags: { type: 'array', items: { type: 'string' } },
+    carrier: {
+      type: 'object',
+      additionalProperties: {
+        type: 'object',
+        properties: {
+          login: { type: 'string' },
+          password: { $ref: '#/$defs/secret', description: 'Set on 2026-11-20' },
+          api_key: { type: 'string', writeOnly: true },
+        },
+      },
+    },
+  },
+}
+
+const VALUE = {
+  name: 'shop',
+  debug: false,
+  timeout: 30,
+  level: 'info',
+  url: 'https://x.test',
+  notes: 'a\nb',
+  tags: ['a', 'b'],
+  carrier: { dhl: { login: 'me', password: 'hunter2-long', api_key: 'sk_live_8f2a9c71' } },
+  extra: { any: 1 },
+}
+
+describe('schemaForm model (#5645)', () => {
+  it('paths as text and back', () => {
+    expect(pathKey(['a', 'b', 0, 'c'])).toBe('a.b[0].c')
+    expect(toPath('a.b[0].c')).toEqual(['a', 'b', 0, 'c'])
+    expect(toPath('a.*.b')).toEqual(['a', '*', 'b'])
+    expect(toPath('hooks[*].secret')).toEqual(['hooks', '*', 'secret'])
+  })
+
+  it('the field each type asks for; a value of another type is raw', () => {
+    expect(fieldKind({ type: 'boolean' }).kind).toBe('boolean')
+    expect(fieldKind({ type: 'integer', minimum: 1 })).toEqual({ kind: 'number', integer: true, min: 1, max: undefined })
+    expect(fieldKind({ enum: ['a'] }).kind).toBe('enum')
+    expect(fieldKind({ type: 'string', format: 'email' })).toEqual({ kind: 'text', inputType: 'email' })
+    expect(fieldKind({ type: 'string', format: 'textarea' }).kind).toBe('textarea')
+    expect(fieldKind({ type: 'array', items: { type: 'string' } }).kind).toBe('chips')
+    expect(fieldKind({ type: 'string', format: 'password' }).kind).toBe('secret')
+    expect(fieldKind({ type: 'string', writeOnly: true }).kind).toBe('secret')
+    expect(fieldKind({ type: 'boolean' }, 'yes').kind).toBe('raw')
+    expect(fieldKind(undefined).kind).toBe('raw')
+  })
+
+  it('the secrets: through $ref and additionalProperties', () => {
+    expect(secretPaths(SCHEMA, VALUE).map(pathKey)).toEqual(['carrier.dhl.password', 'carrier.dhl.api_key'])
+  })
+
+  it("the masks follow vanilla-yamleditor's contract", () => {
+    expect(secretMasks.full('x')).toBe('••••••••')
+    expect(secretMasks.full('')).toBe(null)
+    expect(secretMasks.api('sk_live_8f2a9c71')).toBe('sk_live_••••••••')
+    expect(secretMasks.api('foo-1234567')).toBe('foo-••••••••')
+    expect(secretMasks.api('abc_d')).toBe('••••••••')
+    expect(secretMasks.none('x')).toBe(null)
+    const by = { 'carrier.*.api_key': 'api', 'carrier.dhl.api_key': 'none' }
+    expect(resolveSecretMask(by, ['carrier', 'dhl', 'api_key'])('k', [])).toBe(null)
+    expect(resolveSecretMask(by, ['carrier', 'ups', 'api_key'])('sk_live_8f2a9c71', [])).toBe('sk_live_••••••••')
+    expect(resolveSecretMask(by, ['other'])('x', [])).toBe('••••••••')
+  })
+
+  it('the raw face shows masks; a mask kept keeps the secret, a key removed comes back, a new value is new', () => {
+    const mask = { 'carrier.*.api_key': 'api' }
+    const raw = maskValue(VALUE, SCHEMA, mask)
+    expect(raw.carrier.dhl).toEqual({ login: 'me', password: '••••••••', api_key: 'sk_live_••••••••' })
+    expect(JSON.stringify(raw)).not.toContain('hunter2')
+    // none: still never the value
+    expect(maskValue(VALUE, SCHEMA, 'none').carrier.dhl.password).toBe('••••••••')
+
+    expect(unmaskValue(raw, VALUE, SCHEMA, mask)).toEqual(VALUE)
+    const { password: _p, ...noPassword } = raw.carrier.dhl
+    expect(unmaskValue({ ...raw, carrier: { dhl: noPassword } }, VALUE, SCHEMA, mask).carrier.dhl.password).toBe('hunter2-long')
+    const typed = { ...raw, carrier: { dhl: { ...raw.carrier.dhl, password: 'new-one' } } }
+    expect(unmaskValue(typed, VALUE, SCHEMA, mask).carrier.dhl).toEqual({ login: 'me', password: 'new-one', api_key: 'sk_live_8f2a9c71' })
+    // The whole group removed: its secrets go with it
+    const { carrier: _c, ...noCarrier } = raw
+    expect(unmaskValue(noCarrier, VALUE, SCHEMA, mask).carrier).toBeUndefined()
+  })
+
+  it('the changed leaves', () => {
+    const after = { ...VALUE, timeout: 60, carrier: { dhl: { ...VALUE.carrier.dhl, password: 'x' } } }
+    expect(changedPaths(VALUE, after).map(pathKey)).toEqual(['timeout', 'carrier.dhl.password'])
+  })
+})
+
+describe('QdSchemaForm (#5645)', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const mountForm = (props = {}, slots = {}) => {
+    const wrapper = mount(QdSchemaForm, {
+      props: { modelValue: VALUE, schema: SCHEMA, 'onUpdate:modelValue': (v) => wrapper.setProps({ modelValue: v }), ...props },
+      slots,
+      global: { plugins: [PrimeVue] },
+    })
+    return wrapper
+  }
+
+  it('one field per property, by its type; a nested object a group; an unknown key raw', () => {
+    const w = mountForm()
+    const kind = (p) => w.find(`[data-path="${p}"]`).attributes('data-kind')
+    expect(kind('name')).toBe('text')
+    expect(kind('debug')).toBe('boolean')
+    expect(kind('timeout')).toBe('number')
+    expect(kind('level')).toBe('enum')
+    expect(kind('notes')).toBe('textarea')
+    expect(kind('tags')).toBe('chips')
+    expect(kind('extra')).toBe('raw')
+    expect(kind('carrier.dhl.password')).toBe('secret')
+    expect(w.find('details[data-path="carrier.dhl"]').exists()).toBe(true)
+    expect(w.find('[data-path="url"] input').attributes('type')).toBe('url')
+    expect(w.find('[data-path="name"] label').text()).toBe('Name')
+    expect(w.find('[data-path="name"]').text()).toContain('Shown to customers')
+    expect(w.find('[data-path="timeout"]').text()).toContain('seconds')
+  })
+
+  it('a secret: empty, its mask as placeholder, never its value in the page', () => {
+    const w = mountForm({ secretMask: { 'carrier.*.api_key': 'api' } })
+    const pw = w.find('[data-path="carrier.dhl.password"] input')
+    expect(pw.element.value).toBe('')
+    expect(pw.attributes('type')).toBe('password')
+    expect(pw.attributes('autocomplete')).toBe('new-password')
+    expect(pw.attributes('placeholder')).toBe('••••••••')
+    expect(w.find('[data-path="carrier.dhl.api_key"] input').attributes('placeholder')).toBe('sk_live_••••••••')
+    expect(w.html()).not.toContain('hunter2')
+    expect(w.html()).not.toContain('8f2a9c71')
+  })
+
+  it('typed, a secret is set; emptied, it is back; blank changes nothing', async () => {
+    const w = mountForm()
+    const pw = w.find('[data-path="carrier.dhl.password"] input')
+    await pw.setValue('n3w')
+    expect(w.props('modelValue').carrier.dhl.password).toBe('n3w')
+    await pw.setValue('')
+    expect(w.props('modelValue').carrier.dhl.password).toBe('hunter2-long')
+  })
+
+  it('reveal one: in its field only, read-only, hidden after the timeout; the event has no value', async () => {
+    const revealSecret = vi.fn(async () => 'hunter2-long')
+    const w = mountForm({ canReveal: true, revealSecret, revealTimeout: 1000 })
+    await w.find('[data-path="carrier.dhl.password"] [data-eye="reveal"]').trigger('click')
+    await flushPromises()
+    const pw = w.find('[data-path="carrier.dhl.password"] input')
+    expect(revealSecret).toHaveBeenCalledWith(['carrier', 'dhl', 'password'])
+    expect(pw.element.value).toBe('hunter2-long')
+    expect(pw.attributes('readonly')).toBeDefined()
+    expect(w.emitted('reveal')).toEqual([[{ paths: ['carrier.dhl.password'] }]])
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(w.find('[data-path="carrier.dhl.password"] input').element.value).toBe('')
+  })
+
+  it('no eye to reveal without canReveal; reveal all only when asked', async () => {
+    expect(mountForm().find('[data-eye="reveal"]').exists()).toBe(false)
+    expect(mountForm({ canReveal: true, revealSecret: async () => 'x' }).find('[data-reveal-all]').exists()).toBe(false)
+    const revealSecrets = vi.fn(async (paths) => Object.fromEntries(paths.map((p) => [pathKey(p), `v:${pathKey(p)}`])))
+    const w = mountForm({ canReveal: true, revealSecrets, revealAll: true })
+    await w.find('[data-reveal-all]').trigger('click')
+    await flushPromises()
+    expect(revealSecrets).toHaveBeenCalledTimes(1)
+    expect(w.find('[data-path="carrier.dhl.api_key"] input').element.value).toBe('v:carrier.dhl.api_key')
+    expect(w.emitted('reveal')[0][0].paths).toEqual(['carrier.dhl.password', 'carrier.dhl.api_key'])
+    await w.find('[data-reveal-all]').trigger('click')
+    expect(w.find('[data-path="carrier.dhl.api_key"] input').element.value).toBe('')
+  })
+
+  it('marks what differs from original, a secret by its masks; emits the changed paths', async () => {
+    const w = mountForm({ original: VALUE, secretMask: 'api' })
+    await w.find('[data-path="name"] input').setValue('shop2')
+    await w.find('[data-path="carrier.dhl.api_key"] input').setValue('sk_test_00000000000')
+    expect(w.find('[data-path="name"]').attributes('data-changed')).toBeDefined()
+    expect(w.find('[data-path="timeout"]').attributes('data-changed')).toBeUndefined()
+    const mark = w.find('[data-path="carrier.dhl.api_key"] [data-changed-mark]').text()
+    expect(mark).toContain('sk_live_•••••••• → sk_test_••••••••')
+    expect(w.emitted('changed').at(-1)[0]).toEqual(['name', 'carrier.dhl.api_key'])
+  })
+
+  it('problems under their field, the others above; a group holding one opens', () => {
+    const w = mountForm({ openDepth: 0, problems: [{ path: 'carrier.dhl.login', message: 'Unknown login' }, { path: 'nowhere.x', message: 'Lost' }] })
+    expect(w.find('[data-path="carrier.dhl.login"] [data-problem]').text()).toBe('Unknown login')
+    expect(w.find('[data-loose-problems]').text()).toContain('Lost')
+    expect(w.find('details[data-path="carrier"]').attributes('open')).toBeDefined()
+    expect(w.find('details[data-path="carrier.dhl"]').attributes('open')).toBeDefined()
+  })
+
+  it('the app replaces a field, or adds under it', () => {
+    const w = mountForm({}, {
+      'field-name': '<template #field-name="{ value, path }"><b class="mine">{{ value }} @ {{ path.join(\'.\') }}</b></template>',
+      'field-extra-carrier.dhl.password': '<i class="expires">expires 2027-01-01</i>',
+    })
+    expect(w.find('.mine').text()).toBe('shop @ name')
+    expect(w.find('[data-path="carrier.dhl.password"] .expires').exists()).toBe(true)
+  })
+})
+
+describe('StructuredField from a schema (#5645)', () => {
+  // A raw face that shows its value as JSON and sends back what it is given
+  const RawFace = {
+    props: ['modelValue', 'height', 'options'],
+    emits: ['update:modelValue', 'invalid'],
+    template: '<pre class="raw">{{ JSON.stringify(modelValue) }}</pre>',
+  }
+  beforeEach(() => registerStructuredFace('json', RawFace))
+
+  const mountField = (props = {}) => {
+    const w = mount(StructuredField, {
+      props: { modelValue: VALUE, schema: SCHEMA, format: 'json', 'onUpdate:modelValue': (v) => w.setProps({ modelValue: v }), ...props },
+      global: { plugins: [PrimeVue] },
+    })
+    return w
+  }
+
+  it('without a slot, the form from the schema is the structured face', () => {
+    expect(mountField().find('[data-schema-form]').exists()).toBe(true)
+  })
+
+  it('the raw face never holds a secret; its masks come back as the secrets', async () => {
+    const w = mountField({ defaultMode: 'raw', secretMask: { 'carrier.*.api_key': 'api' } })
+    const face = w.findComponent(RawFace)
+    expect(face.text()).not.toContain('hunter2')
+    expect(face.props('modelValue').carrier.dhl.api_key).toBe('sk_live_••••••••')
+    const edited = { ...face.props('modelValue'), name: 'renamed' }
+    face.vm.$emit('update:modelValue', edited)
+    await nextTick()
+    expect(w.props('modelValue').name).toBe('renamed')
+    expect(w.props('modelValue').carrier.dhl.password).toBe('hunter2-long')
+    // The face's own value is kept: its text is not rewritten under the cursor
+    expect(w.findComponent(RawFace).props('modelValue')).toBe(edited)
+  })
+
+  it('the raw face lists the problems; one opens its field', async () => {
+    const w = mountField({ defaultMode: 'raw', problems: [{ path: ['carrier', 'dhl', 'login'], message: 'Unknown login' }] })
+    expect(w.find('[data-raw-problems]').text()).toContain('carrier.dhl.login')
+    await w.find('.raw-problem').trigger('click')
+    await nextTick()
+    expect(w.find('[data-path="carrier.dhl.login"]').exists()).toBe(true)
+  })
+
+  it('emits the changed paths from either face', async () => {
+    const w = mountField({ original: VALUE })
+    await w.setProps({ modelValue: { ...VALUE, debug: true } })
+    expect(w.emitted('changed').at(-1)[0]).toEqual(['debug'])
+  })
+})

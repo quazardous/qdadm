@@ -1,0 +1,172 @@
+<script setup>
+/**
+ * ConfSheetPage — a config sheet edited through a form drawn from its schema
+ * (#5645): typed fields, nested groups, secrets masked (the API keys show
+ * their prefix), revealed one or all for 30 s, changes and problems marked.
+ */
+import { computed, ref } from 'vue'
+import { usePageTitle, StructuredField } from '@quazardous/qdadm'
+import '@quazardous/qdadm/editors/yaml'
+import Card from 'primevue/card'
+import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
+
+usePageTitle('Config sheet')
+
+const secret = { type: 'string', format: 'password' }
+const schema = {
+  type: 'object',
+  properties: {
+    shop: {
+      type: 'object',
+      title: 'Shop',
+      properties: {
+        name: { type: 'string', title: 'Name', description: 'Shown on invoices' },
+        support: { type: 'string', format: 'email', title: 'Support email' },
+        maintenance: { type: 'boolean', title: 'Maintenance mode' },
+        locales: { type: 'array', items: { type: 'string' }, title: 'Locales' },
+      },
+    },
+    carrier: {
+      type: 'object',
+      title: 'Carriers',
+      additionalProperties: {
+        type: 'object',
+        properties: {
+          url: { type: 'string', format: 'uri', title: 'API URL' },
+          login: { type: 'string', title: 'Login' },
+          password: { ...secret, title: 'Password', description: 'Rotated every 90 days' },
+          api_key: { ...secret, title: 'API key', 'x-label': 'api' },
+          timeout: { type: 'integer', minimum: 1, maximum: 120, title: 'Timeout', 'x-label': 's' },
+          mode: { enum: ['live', 'sandbox'], title: 'Mode' },
+        },
+      },
+    },
+    notes: { type: 'string', format: 'textarea', title: 'Notes' },
+  },
+}
+
+// What the server holds: the page only ever gets what revealSecret serves
+const VAULT = {
+  'carrier.dhl.password': 'dhl-Pa55word!',
+  'carrier.dhl.api_key': 'sk_live_8f2a9c7140de',
+  'carrier.ups.password': 'ups-0ther-pass',
+  'carrier.ups.api_key': 'pk_test_93b1c0aa77',
+}
+const loaded = () => ({
+  shop: { name: 'Demo shop', support: 'help@demo.test', maintenance: false, locales: ['fr', 'en'] },
+  carrier: {
+    dhl: { url: 'https://api.dhl.test', login: 'demo', password: VAULT['carrier.dhl.password'], api_key: VAULT['carrier.dhl.api_key'], timeout: 30, mode: 'live' },
+    ups: { url: 'https://ups.test/v2', login: 'demo-ups', password: VAULT['carrier.ups.password'], api_key: VAULT['carrier.ups.api_key'], timeout: 200, mode: 'sandbox' },
+  },
+  notes: 'Carrier keys are rotated by the ops team.',
+})
+
+const original = ref(loaded())
+const sheet = ref(loaded())
+const changed = ref([])
+const log = ref([])
+const allowed = ref(true)
+
+const problems = computed(() => {
+  const out = []
+  for (const [name, c] of Object.entries(sheet.value.carrier ?? {})) {
+    if (typeof c?.timeout === 'number' && c.timeout > 120) out.push({ path: `carrier.${name}.timeout`, message: 'At most 120 seconds' })
+  }
+  return out
+})
+
+// A field's slot by its dotted path
+const expiresSlot = 'field-extra-carrier.dhl.password'
+
+const secretMask = { 'carrier.*.api_key': 'api' }
+
+async function revealSecret(path) {
+  await new Promise((r) => setTimeout(r, 300))
+  return VAULT[path.join('.')] ?? ''
+}
+
+function onReveal({ paths }) {
+  log.value = [`${new Date().toLocaleTimeString()} — revealed ${paths.join(', ')}`, ...log.value].slice(0, 5)
+}
+
+function reset() {
+  original.value = loaded()
+  sheet.value = loaded()
+  changed.value = []
+}
+</script>
+
+<template>
+  <div class="conf-sheet-page" data-conf-sheet>
+    <Card>
+      <template #title>Config sheet</template>
+      <template #content>
+        <p class="hint">
+          A form drawn from the sheet's JSON Schema. Secrets stay empty and masked; the API keys show their prefix. With the
+          right, the eye reveals one secret, or all of them, for 30 seconds. The YAML face shows the masks only: leave one as
+          it is to keep the secret.
+        </p>
+        <div class="actions">
+          <label class="toggle"><Checkbox v-model="allowed" binary input-id="may-reveal" /> May reveal secrets</label>
+          <Button label="Reset the demo" icon="pi pi-refresh" severity="secondary" text size="small" @click="reset" />
+        </div>
+        <StructuredField
+          v-model="sheet"
+          format="yaml"
+          :schema="schema"
+          :original="original"
+          :problems="problems"
+          :secret-mask="secretMask"
+          :can-reveal="allowed"
+          :reveal-secret="revealSecret"
+          reveal-all
+          raw-height="24rem"
+          @changed="(paths) => (changed = paths)"
+          @reveal="onReveal"
+        >
+          <!-- A dotted slot name goes through a dynamic one: `#field-extra-carrier.dhl.password` reads its dots as modifiers -->
+          <template #[expiresSlot]>
+            <small class="expires" data-expires>Expires on 2027-02-28</small>
+          </template>
+        </StructuredField>
+        <div class="status">
+          <div data-changed-paths><strong>Changed:</strong> {{ changed.length ? changed.join(', ') : 'nothing' }}</div>
+          <div data-reveal-log><strong>Reveal log:</strong> {{ log.length ? log.join(' · ') : 'none' }}</div>
+        </div>
+      </template>
+    </Card>
+  </div>
+</template>
+
+<style scoped>
+.hint {
+  margin-top: 0;
+  color: var(--p-text-muted-color);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.status {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.expires {
+  color: var(--p-text-muted-color);
+}
+</style>
