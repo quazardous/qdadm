@@ -39,6 +39,7 @@ npm test             # Run tests (from packages/qdadm)
 | Component | Location | Use Case |
 |-----------|----------|----------|
 | ListPage | `qdadm/src/components/lists/ListPage.vue` | CRUD list pages |
+| QdListTree | `qdadm/src/components/lists/QdListTree.vue` | A list's rows as a tree, drawn by ListPage (`useListPage({ tree })`) |
 | PageLayout | `qdadm/src/components/layout/PageLayout.vue` | Page wrapper |
 | FormField | `qdadm/src/components/edit/FormField.vue` | Field row (label + error + dirty) |
 | FormInput | `qdadm/src/components/edit/FormInput.vue` | Façade: `field.type` → PrimeVue input |
@@ -73,6 +74,7 @@ npm test             # Run tests (from packages/qdadm)
 | Composable | Location | Use Case |
 |------------|----------|----------|
 | useListPage | `qdadm/src/composables/useListPage.ts` | Build list pages |
+| useListPage.tree | `qdadm/src/composables/useListPage.tree.ts` | The tree of a list's rows (`tree`), its open nodes |
 | useEntityItemFormPage | `qdadm/src/composables/useEntityItemFormPage.ts` | Entity create/edit form |
 | useEntityItemShowPage | `qdadm/src/composables/useEntityItemShowPage.ts` | Read-only detail page |
 | useBareForm | `qdadm/src/composables/useBareForm.ts` | Non-entity form (dirty + guard + title) |
@@ -186,6 +188,7 @@ EntitiesPanel shows all relations:
 |---------|--------------|-------|
 | Module class | `demo/src/modules/books/BooksModule.js` | Full module pattern |
 | List page | `demo/src/modules/books/pages/BookList.vue` | useListPage |
+| Tree list | `demo/src/modules/ops/pages/ConfKeysPage.vue` | useListPage({ tree }) |
 | Form (create/edit) | `demo/src/modules/books/pages/BookForm.vue` | useEntityItemFormPage, single form |
 | Custom page | `demo/src/modules/books/pages/BookStats.vue` | Non-CRUD route |
 | Auth adapter | `demo/src/adapters/authAdapter.js` | Login/logout |

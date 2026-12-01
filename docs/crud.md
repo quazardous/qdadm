@@ -527,6 +527,82 @@ band below, with a warning in development.
 const list = useListPage({ entity: 'tasks', rowBand: (task) => !!task.message, rowBandPosition: 'above' })
 ```
 
+### A list as a tree
+
+Rows with a path (`marketplace.amazon.apps.admi.lwa_secret`) can be listed as
+a tree that folds and unfolds: `tree` on `useListPage`, and ListPage draws a
+PrimeVue TreeTable in place of its table. The header actions, the cards, the
+filters, the saved search, refresh and the row actions stay as they are.
+
+```js
+const list = useListPage({
+  entity: 'confKeys',
+  tree: {
+    path: 'key',                    // a field, or (row) => 'a.b.c' | ['a', 'b', 'c']
+    separator: '.',                 // the default
+    expandWhen: (row) => row.drift, // with nothing remembered: the branches holding such a row are open
+    badge: { when: (row) => row.drift, severity: 'warn', label: '{count} drifting' },
+  },
+})
+list.addColumn('key')
+list.addColumn('source')
+```
+
+- **The tree.** Each row is cut on its path. A segment no row stands for is
+  a path node, made on the fly, with no cells and no actions. A row whose path
+  is another's prefix is that node, with its children under it. Rows nested
+  already are taken with `children: 'children'` in place of `path`.
+- **The columns** are the declared ones (`addColumn`, `generateColumns`). The
+  first carries the toggle and shows the path's last segment, the whole path
+  in its tooltip. A `#column-<field>` slot draws a cell, with `{ data, value,
+  node }`. A tree does not draw the `#columns` slot.
+- **Every row is read**, with no paginator: a tree needs every ancestor, so
+  the server cannot page it. `limit` caps the rows read (10000 by default);
+  past it, a warning says so.
+- **A filter or a search** keeps the matching rows and their ancestors, and
+  opens the branches leading to them. A filter sent to the server leaves its
+  rows out, so their ancestors show as path nodes. A `local_filter` and the
+  search run on the client, where an ancestor row that does not match stays,
+  muted. The search reads the path as well as the fields (`setSearch({ fields })`,
+  else every text or number field), and reads no rows again.
+- **The open nodes.** « Expand all » and « Collapse all » sit in the filter
+  bar. What is opened is remembered in the session, per list (`sessionKey`).
+  With nothing remembered, `expandWhen` opens the branches holding a row that
+  satisfies it. While the list is narrowed, every branch down to a match is
+  open, and what was remembered comes back when it no longer is.
+- **The badge.** A collapsed node shows how many rows under it satisfy
+  `badge.when`, with its `severity` and its `label` as a tooltip.
+- **No bulk selection** in a tree: give its gestures as row actions.
+
+**Groups: where the leaf starts.** A node can be a group: one row that does
+not unfold, for what is edited as a block (a carrier's login, password and
+URL). `groupWhen(node)` picks them, given `{ key, path, segment, depth, row }`;
+`groupField: 'group'` reads a row's field instead.
+
+```js
+tree: {
+  path: 'key',
+  groupWhen: (node) => node.row?.group === true || /^carrier\.[^.]+$/.test(node.path),
+}
+```
+
+- The rows under a group are its **members**, on `node.members` in path
+  order, and are not drawn. The first column shows the group's segment and its
+  members' count (`dhl · 3`).
+- A group with a row of its own draws that row. One without gets a stand-in,
+  `{ <path field>: path, members }`, for its cells and its actions.
+- The cells get the node (`#column-<field>="{ data, node }"`), and so does an
+  action: `onClick(row, node)`, to open a form over the members' fields.
+- The members count as the group's own rows. A drift on `carrier.dhl.password`
+  shows in the badge on `carrier.dhl`, which is always shown on a group.
+  `expandWhen` opens down to the group, and a filter or a search that finds a
+  member keeps the group.
+
+`list.tree` gives the nodes, `expandedKeys`, `expandAll()` and
+`collapseAll()`. `buildListTree(rows, options)` builds the same nodes outside a
+list. The demo's « Config keys » page (`packages/demo/src/modules/ops`) is a
+working one.
+
 ### ListPage slots
 
 **Escape hatch — any DataTable prop** *(since 2.3)*: the `tableProps` prop is
@@ -539,7 +615,8 @@ override ListPage defaults). E.g. sort `null` values last:
 
 | Slot | Purpose |
 |------|---------|
-| `#columns` | PrimeVue `<Column>` definitions |
+| `#columns` | PrimeVue `<Column>` definitions (not drawn by a tree) |
+| `#column-<field>` | A declared column's cell, receives `{ data, value }` (and `node` in a tree) |
 | `#row-band` | A full-width band under (or, with `rowBandPosition: 'above'`, above) the rows `rowBand` picks, receives `{ data, index }` (see Row bands) |
 | `#nav` | `<PageNav>` for child routes |
 | `#beforeTable` | Content above the table (zones, alerts) |

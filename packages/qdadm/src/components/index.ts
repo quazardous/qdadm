@@ -60,6 +60,7 @@ export { default as ParentCard } from './show/ParentCard.vue'
 
 // Lists
 export { default as ListPage } from './lists/ListPage.vue'
+export { default as QdListTree } from './lists/QdListTree.vue'
 // The filter contract (#5467): qdadm's filter of several values, and what an app's own filter receives and gives back
 export { default as QdMultiFilter } from './lists/filters/QdMultiFilter.vue'
 export { default as QdSearchFilter } from './lists/filters/QdSearchFilter.vue'

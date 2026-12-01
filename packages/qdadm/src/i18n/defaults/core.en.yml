@@ -15,6 +15,10 @@ core:
   # The list's refresh button (#5462)
   list:
     refresh: Refresh
+    # A tree's toggles (#5639)
+    expandAll: Expand all
+    collapseAll: Collapse all
+    members: "{count} members"
   # The table's own column headers (#4686)
   table:
     actions: Actions

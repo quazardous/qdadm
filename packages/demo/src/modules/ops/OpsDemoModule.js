@@ -8,8 +8,9 @@
  * a card dashboard each user arranges (#4320).
  */
 import { defineAsyncComponent } from 'vue'
-import { Module, registerTaskKind, QdFavoritesCard, QdRecentCard } from '@quazardous/qdadm'
+import { Module, MemoryStorage, registerTaskKind, QdFavoritesCard, QdRecentCard } from '@quazardous/qdadm'
 import { getTask, cancelTask, readLog, readPhases, createTask } from './fakeTasks'
+import { confKeys } from './fakeConfKeys'
 
 export class OpsDemoModule extends Module {
   static moduleName = 'ops-demo'
@@ -52,7 +53,32 @@ export class OpsDemoModule extends Module {
     registerTaskKind('demo-check', { ...kind, start: (meta) => createTask('check', meta) })
     registerTaskKind('demo-conf-check', { ...kind, start: (meta) => createTask('conf-check', meta) })
 
+    // A configuration's keys, listed as a tree (#5639)
+    ctx.entity('confKeys', {
+      name: 'confKeys',
+      label: 'Config key',
+      labelPlural: 'Config keys',
+      labelField: 'key',
+      fields: {
+        id: { type: 'number', label: 'ID', readOnly: true },
+        key: { type: 'text', label: 'Key' },
+        source: { type: 'select', label: 'Source', options: [{ label: 'YAML', value: 'yaml' }, { label: 'Environment', value: 'env' }, { label: 'Vault', value: 'vault' }] },
+        value: { type: 'text', label: 'Value' },
+        secret: { type: 'boolean', label: 'Secret' },
+        rotation: { type: 'text', label: 'Rotation' },
+        drift: { type: 'boolean', label: 'Drift' },
+      },
+      storage: new MemoryStorage({ initialData: confKeys }),
+    })
+
     ctx.routes('ops-demo', [
+      // The tree list (#5639)
+      {
+        path: 'conf-keys',
+        name: 'ops-conf-keys',
+        component: () => import('./pages/ConfKeysPage.vue'),
+        meta: { layout: 'page', navLabel: 'Config keys' },
+      },
       {
         path: 'log-stream',
         name: 'ops-log-stream',
@@ -206,6 +232,7 @@ export class OpsDemoModule extends Module {
     ctx.navItem({ section: 'Features', route: 'ops-yaml-config', icon: 'pi pi-file-edit', label: 'YAML config' })
     ctx.navItem({ section: 'Features', route: 'ops-routing-rules', icon: 'pi pi-sitemap', label: 'Routing rules' })
     ctx.navItem({ section: 'Features', route: 'ops-log-rules', icon: 'pi pi-th-large', label: 'Log rules' })
+    ctx.navItem({ section: 'Features', route: 'ops-conf-keys', icon: 'pi pi-list', label: 'Config keys' })
   }
 }
 

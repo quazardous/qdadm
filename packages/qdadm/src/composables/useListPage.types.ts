@@ -9,6 +9,7 @@ import type { Router } from 'vue-router'
 import type { FilterQuery } from '../query/FilterQuery'
 import type { ParentConfig, UseEntityItemPageReturn } from './useEntityItemPage.js'
 import type { EntityManagerRead, OrchestratorLike } from '../entity/EntityManager.interface'
+import type { ListTreeOptions, ListTreeView, UseListTreeReturn } from './useListPage.tree'
 
 /**
  * Entity manager interface for list pages (re-export for convenience)
@@ -265,7 +266,8 @@ export interface ActionConfig {
   /** The button's accessible name; the tooltip when absent (#5323) */
   ariaLabel?: string | ((row: unknown) => string)
   severity?: string | ((row: unknown) => string)
-  onClick: (row: unknown) => void | Promise<void>
+  /** In a tree, the row's node comes second: a group's members are `node.members` (#5639) */
+  onClick: (row: unknown, node?: unknown) => void | Promise<void>
   visible?: (row: unknown) => boolean
   disabled?: (row: unknown) => boolean
 }
@@ -389,6 +391,12 @@ export interface UseListPageOptions<T = unknown> {
    * the app's `features.lists.refresh: false` does for every list.
    */
   refresh?: boolean
+  /**
+   * The rows drawn as a tree (#5639): cut on their path (`path`, `separator`),
+   * or nested already (`children`). Every row is read, with no paginator; the
+   * search runs on the client, on the path too.
+   */
+  tree?: ListTreeOptions<T>
   /** Default sort field */
   defaultSort?: string | null
   /** Default sort order (-1 = desc, 1 = asc) */
@@ -469,6 +477,10 @@ export interface ListPageProps {
   /** The refresh button shown (#5462), and its read in flight */
   refreshable: boolean
   refreshing: boolean
+  /** The paginator shown: not for a tree */
+  paginator?: boolean
+  /** The rows as a tree (#5639), drawn in place of the table */
+  tree?: ListTreeView | null
   selected: unknown[]
   selectable: boolean
   lazy: boolean
@@ -491,7 +503,7 @@ export interface ListPageProps {
   filters: FilterConfig[]
   filterValues: Record<string, unknown>
   isFilterAtDefault: (name: string) => boolean
-  getActions: (row: unknown) => ResolvedAction[]
+  getActions: (row: unknown, node?: unknown) => ResolvedAction[]
   hasRowTapAction: boolean
 }
 
@@ -618,7 +630,7 @@ export interface UseListPageReturn<T = unknown> {
   // Actions
   addAction: (name: string, config: Omit<ActionConfig, 'name'>) => void
   removeAction: (name: string) => void
-  getActions: (row: unknown) => ResolvedAction[]
+  getActions: (row: unknown, node?: unknown) => ResolvedAction[]
   getRowActions: (row: unknown) => ResolvedAction[]
   addViewAction: (options?: Partial<ActionConfig>) => void
   addEditAction: (options?: Partial<ActionConfig>) => void
@@ -665,6 +677,8 @@ export interface UseListPageReturn<T = unknown> {
   router: Router
 
   // ListPage integration
+  /** The rows as a tree, when `tree` is set (#5639): its nodes, its open ones, expandAll / collapseAll */
+  tree: UseListTreeReturn<T> | null
   props: ComputedRef<ListPageProps>
   events: ListPageEvents
 }

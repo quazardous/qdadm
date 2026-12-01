@@ -23,6 +23,8 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import QdButton from '../base/QdButton.vue'
 import QdSaveSearch from './QdSaveSearch.vue'
+import QdListTree from './QdListTree.vue'
+import type { ListTreeView } from '../../composables/useListPage.tree'
 import { useFavoritesLook } from '../../favorites/look'
 import SeverityTag from '../SeverityTag.vue'
 import { useI18n } from '../../i18n/useI18n'
@@ -124,6 +126,8 @@ const props = defineProps({
   /** A refresh button at the end of the filter bar (#5462), emitting `refresh`; spinning while `refreshing` */
   refreshable: { type: Boolean, default: false },
   refreshing: { type: Boolean, default: false },
+  /** The rows as a tree (#5639), from useListPage's `tree`: drawn in place of the table */
+  tree: { type: Object as PropType<ListTreeView | null>, default: null },
 
   // Selection
   selected: { type: Array as PropType<unknown[]>, default: () => [] },
@@ -156,7 +160,7 @@ const props = defineProps({
   isFilterAtDefault: { type: Function as PropType<(name: string) => boolean>, default: () => () => true },
 
   // Row Actions
-  getActions: { type: Function as unknown as PropType<((row: unknown) => ResolvedAction[]) | null>, default: null },
+  getActions: { type: Function as unknown as PropType<((row: unknown, node?: unknown) => ResolvedAction[]) | null>, default: null },
   actionsWidth: { type: String, default: '120px' },
 
   // Mobile row tap
@@ -415,6 +419,11 @@ function onRowClick(event: { data: unknown; originalEvent: Event }): void {
 
 // ── Row bands (#5437): cells on top, a full-width band under, row by row ──────
 const slots = useSlots()
+/** The page's column slots, handed to the tree */
+const columnSlots = computed(() => Object.keys(slots).filter((name) => name.startsWith('column-')))
+if (import.meta.env.DEV && props.tree && slots.columns) {
+  console.warn('[qdadm] ListPage: a tree draws the declared columns (addColumn); its #columns slot is not drawn, give #column-<field> slots instead')
+}
 const hasBand = computed(() => !!slots['row-band'])
 const keyOf = (row: unknown): string => String((row as Record<string, unknown>)?.[props.dataKey])
 const banded = (row: unknown): boolean => hasBand.value && (!props.rowBand || !!props.rowBand(row))
@@ -618,7 +627,32 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
         </template>
         <slot name="filters" ></slot>
         <!-- Clear and the bookmark stay together, inside the bar, at the end of its last line (#5432) -->
-        <span v-if="hasActiveFilters || (searchLabel && saveSearchAt === 'filters') || refreshable" class="filter-bar-actions" data-filter-actions>
+        <span v-if="hasActiveFilters || (searchLabel && saveSearchAt === 'filters') || refreshable || tree" class="filter-bar-actions" data-filter-actions>
+          <!-- The tree all open, all closed (#5639) -->
+          <template v-if="tree">
+            <QdButton
+              icon="pi pi-angle-double-down"
+              severity="secondary"
+              text
+              rounded
+              size="small"
+              :aria-label="tOr('core.list.expandAll', 'Expand all')"
+              data-tree-expand-all
+              @click="tree.expandAll()"
+              v-tooltip.top="tOr('core.list.expandAll', 'Expand all')"
+            />
+            <QdButton
+              icon="pi pi-angle-double-up"
+              severity="secondary"
+              text
+              rounded
+              size="small"
+              :aria-label="tOr('core.list.collapseAll', 'Collapse all')"
+              data-tree-collapse-all
+              @click="tree.collapseAll()"
+              v-tooltip.top="tOr('core.list.collapseAll', 'Collapse all')"
+            />
+          </template>
           <QdButton
             v-if="hasActiveFilters"
             icon="pi pi-filter-slash"
@@ -649,8 +683,26 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
         </span>
       </FilterBar>
 
+      <!-- The rows as a tree (#5639) -->
+      <QdListTree
+        v-if="tree"
+        :tree="tree"
+        :columns="declaredColumns"
+        :loading="loading"
+        :sort-field="sortField"
+        :sort-order="sortOrder"
+        :get-actions="getActions"
+        :actions-width="actionsWidth"
+        :table-props="tableProps"
+        @sort="onSort"
+      >
+        <template v-for="name in columnSlots" :key="name" #[name]="slotProps">
+          <slot :name="name" v-bind="slotProps"></slot>
+        </template>
+      </QdListTree>
       <!-- Data Table -->
       <DataTable
+        v-else
         :value="items"
         :loading="loading"
         :dataKey="dataKey"

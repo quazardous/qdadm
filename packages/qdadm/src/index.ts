@@ -260,6 +260,18 @@ export {
   type ListPageEvents,
   type BulkStatusActionReturn,
 } from './composables/useListPage'
+// A list as a tree (#5639)
+export {
+  buildListTree,
+  branchKeys,
+  expandedFor,
+  walkListTree,
+  type ListTreeOptions,
+  type ListTreeBadge,
+  type ListTreeNode,
+  type ListTreeView,
+  type UseListTreeReturn,
+} from './composables/useListPage.tree'
 export {
   usePageTitle,
   type UsePageTitleReturn,

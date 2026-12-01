@@ -14,6 +14,7 @@ avoids reaching for a hand-rolled `DataTable` where a compliant `ListPage` would
 | I want to… | When | Composition | Building blocks | Detail |
 |---|---|---|---|---|
 | List an entity (CRUD) | A classic list page with filters/actions | **List page** | `useListPage` + `ListPage` (+ `addCreateAction`/`addEditAction`/`addDeleteAction`) | [crud.md#list-page](./crud.md#list-page) |
+| List rows that have a path as a tree | Dotted keys, files, categories: branches that fold, filters that keep the ancestors | **Tree list** | `useListPage({ tree })` + `ListPage` | [crud.md#a-list-as-a-tree](./crud.md#a-list-as-a-tree) |
 | Create / edit an entity | A single create+edit form | **Form page** | `useEntityItemFormPage` + `FormPage` (`#fields` required, `FieldGroups`, `addSaveAction`) | [crud.md#form-page](./crud.md#form-page) |
 | Display an entity read-only | A read-only detail view | **Show page** | `useEntityItemShowPage` + `ShowPage` + `ShowField` | [crud.md#show-page](./crud.md#show-page) |
 | List a **child** entity under a parent | Standalone child list (tab of the parent detail) | **Child list (tab)** | `useListPage` + `ListPage` + `PageNav`, declared via `ctx.crud(child, {list}, {parentRoute, foreignKey})` | [crud.md#child-entity-list](./crud.md#child-entity-list) |

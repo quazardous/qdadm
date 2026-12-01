@@ -49,6 +49,18 @@ export {
   type ListPageEvents,
   type BulkStatusActionReturn,
 } from './useListPage'
+// A list as a tree (#5639)
+export {
+  buildListTree,
+  branchKeys,
+  expandedFor,
+  walkListTree,
+  type ListTreeOptions,
+  type ListTreeBadge,
+  type ListTreeNode,
+  type ListTreeView,
+  type UseListTreeReturn,
+} from './useListPage.tree'
 export { usePageTitle, type UsePageTitleReturn, type TitleParts, type TitleInput } from './usePageTitle'
 export { useFormatBytes } from './useFormatBytes'
 export { useApp, type UseAppReturn } from './useApp'

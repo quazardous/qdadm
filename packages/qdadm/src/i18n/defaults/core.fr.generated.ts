@@ -17,6 +17,10 @@ export default `core:
   # The list's refresh button (#5462)
   list:
     refresh: Actualiser
+    # A tree's toggles (#5639)
+    expandAll: Tout déplier
+    collapseAll: Tout replier
+    members: "{count} membres"
   # The table's own column headers (#4686)
   table:
     actions: Actions

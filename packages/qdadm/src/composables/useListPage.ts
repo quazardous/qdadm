@@ -115,6 +115,7 @@ import { useListAlterHooks } from './useListPage.alterHooks'
 import { useOrchestrator } from '../orchestrator/useOrchestrator.js'
 import { createOrchestratorToast } from './useOrchestratorToast'
 import { useRun } from '../run/useRun'
+import { useListTree, type UseListTreeReturn } from './useListPage.tree'
 import type { RunInit } from '../run/run'
 
 // Re-export PAGE_SIZE_OPTIONS so existing consumers (qdadm/index.ts,
@@ -149,6 +150,8 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     onAfterLoad = null,
     transformResponse = null,
   } = config
+  /** The rows as a tree (#5639) */
+  const treeOptions = config.tree ?? null
 
   const router = useRouter()
   const route = useRoute()
@@ -798,8 +801,14 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     actionRegistry.remove(name)
   }
 
-  function getActions(row: unknown): ResolvedAction[] {
-    return actionRegistry.resolveAll(row)
+  /** The row's actions; in a tree, its node too, handed to `onClick` (#5639) */
+  function getActions(row: unknown, node?: unknown): ResolvedAction[] {
+    const resolved = actionRegistry.resolveAll(row)
+    if (node === undefined) return resolved
+    return resolved.map((r) => {
+      const action = actionRegistry.actionsMap.value.get(r.name)
+      return action ? { ...r, handler: () => action.onClick(row, node) } : r
+    })
   }
 
   // ============ SEARCH ============
@@ -812,6 +821,8 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
 
   const filteredItems = computed(() => {
     let result = [...items.value]
+    // A tree narrows on the client, its ancestors kept (#5639)
+    if (treeOptions) return result
 
     // local_filter: post-filter hack for edge cases
     for (const [name, value] of Object.entries(filterValues.value)) {
@@ -830,10 +841,48 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     return result
   })
 
-  const displayItems = computed(() => filteredItems.value)
+  // ============ TREE (#5639) ============
+  /** A row is kept: the local filters, and the search, on its path too */
+  function treeRowPasses(row: unknown, path: string): boolean {
+    for (const [name, value] of Object.entries(filterValues.value)) {
+      if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) continue
+      const filterDef = filtersMap.value.get(name)
+      if (typeof filterDef?.local_filter === 'function' && !filterDef.local_filter(row, value)) return false
+    }
+    const query = searchQuery.value.trim().toLowerCase()
+    if (!query) return true
+    if (typeof searchConfig.value.local_search === 'function') return !!searchConfig.value.local_search(row, query)
+    if (path.toLowerCase().includes(query)) return true
+    const record = (row ?? {}) as Record<string, unknown>
+    const fields = searchConfig.value.fields?.length ? searchConfig.value.fields : Object.keys(record)
+    return fields.some((f) => {
+      const v = record[f]
+      return (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(query)
+    })
+  }
+  const treeNarrowsLocally = computed(() => {
+    if (searchQuery.value.trim()) return true
+    return Object.entries(filterValues.value).some(([name, value]) => {
+      if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return false
+      return typeof filtersMap.value.get(name)?.local_filter === 'function'
+    })
+  })
+  const listTree: UseListTreeReturn<T> | null = treeOptions
+    ? useListTree<T>({
+        options: treeOptions,
+        items,
+        dataKey: resolvedDataKey,
+        matches: computed(() => (treeNarrowsLocally.value ? (row: T, path: string) => treeRowPasses(row, path) : null)),
+        narrowed: computed(() => hasActiveFilters.value),
+        storeKey: filterSessionKey,
+      })
+    : null
+
+  const displayItems = computed(() => (listTree ? listTree.rows.value : filteredItems.value))
 
   // ============ LOADING ============
   let filterOptionsLoaded = false
+  let warnedTreeLimit = false
 
   async function loadItems(
     extraParams: Record<string, unknown> = {},
@@ -857,14 +906,15 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     try {
       let params: Record<string, unknown> = { ...extraParams }
 
-      params.page = page.value
-      params.page_size = pageSize.value
+      // A tree reads every row (#5639): its ancestors are needed
+      params.page = treeOptions ? 1 : page.value
+      params.page_size = treeOptions ? treeOptions.limit ?? 10000 : pageSize.value
       if (sortField.value) {
         params.sort_by = sortField.value
         params.sort_order = sortOrder.value === 1 ? 'asc' : 'desc'
       }
 
-      if (searchQuery.value && typeof searchConfig.value.local_search !== 'function') {
+      if (searchQuery.value && typeof searchConfig.value.local_search !== 'function' && !treeOptions) {
         params.search = searchQuery.value
         if (searchConfig.value.fields && searchConfig.value.fields.length > 0) {
           params.searchFields = searchConfig.value.fields
@@ -924,6 +974,10 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
 
       items.value = processedData.items
       totalRecords.value = processedData.total
+      if (treeOptions && processedData.total > processedData.items.length && !warnedTreeLimit) {
+        warnedTreeLimit = true
+        console.warn(`[qdadm] The tree of "${entity}" shows ${processedData.items.length} rows of ${processedData.total}: a tree is not paged, raise tree.limit`)
+      }
 
       if (onAfterLoad) {
         onAfterLoad(response as ListResponse<T>, processedData)
@@ -1265,6 +1319,12 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     }
     if (searchTimeout) clearTimeout(searchTimeout)
     searchTimeout = setTimeout(() => {
+      // A tree searches the rows it has (#5639): nothing to read again
+      if (treeOptions) {
+        persistSessionFilters()
+        writeStateToUrl()
+        return
+      }
       onFiltersChanged()
     }, searchConfig.value.debounce || 300)
   })
@@ -1385,6 +1445,9 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
 
   onMounted(async () => {
     window.addEventListener('resize', handleResize)
+    if (treeOptions && hasBulkActions.value && import.meta.env.DEV) {
+      console.warn(`[qdadm] The tree of "${entity}" has bulk actions: a tree selects no rows, give them as row actions`)
+    }
 
     // Two kinds of work, and they used to be interleaved (#1934).
     //
@@ -1586,6 +1649,8 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     rowBandPosition: config.rowBandPosition ?? 'below',
     refreshable,
     refreshing: refreshing.value,
+    paginator: !listTree,
+    tree: listTree ? listTree.view.value : null,
     selected: selected.value,
     selectable: hasBulkActions.value,
     lazy: true,
@@ -1754,6 +1819,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     router,
 
     // ListPage integration
+    tree: listTree,
     props: listProps,
     events: listEvents,
   }

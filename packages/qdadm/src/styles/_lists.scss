@@ -317,3 +317,39 @@
     color: var(--p-datatable-row-selected-color);
   }
 }
+
+// ── A list as a tree (#5639) ────────────────────────────────────────────────
+.qd-list-tree {
+  .qd-tree-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .qd-tree-segment {
+    font-family: var(--qd-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.875em;
+  }
+
+  // A segment no row stands for: its name only
+  tr.qd-tree-path .qd-tree-segment {
+    color: var(--p-text-muted-color, #64748b);
+  }
+
+  // An ancestor kept for context, not a match
+  tr.qd-tree-muted > td {
+    opacity: 0.6;
+  }
+
+  .qd-tree-badge {
+    font-size: 0.75rem;
+    padding: 0 0.4rem;
+  }
+}
+
+// A group (#5639): one row, its members' count beside its name
+.qd-list-tree .qd-tree-members {
+  color: var(--p-text-muted-color, #64748b);
+  font-size: 0.8125em;
+}
