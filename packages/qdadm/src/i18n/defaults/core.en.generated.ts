@@ -565,6 +565,11 @@ export default `core:
     failed: "That change could not be made: {error}"
   # The form drawn from a schema (QdSchemaForm, #5645)
   schemaForm:
+    set: set
+    replace: Replace
+    cancel: Cancel
+    newValue: New value (unchanged if empty)
+    willReplace: Will replace the current secret
     modified: modified
     revealSecret: Reveal the secret
     hideSecret: Hide the secret

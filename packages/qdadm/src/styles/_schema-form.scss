@@ -162,24 +162,89 @@
 }
 
 .qd-schema-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+// A set secret (#5657): a value, read-only, never a placeholder
+.qd-secret-value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--p-content-border-color, #e2e8f0);
+  border-radius: 6px;
+  background: var(--p-content-hover-background, #f8fafc);
+}
+
+.qd-secret-lock {
+  color: var(--p-text-muted-color, #64748b);
+}
+
+.qd-secret-mask {
+  font-family: var(--qd-font-mono, monospace);
+  font-size: 0.9rem;
+  color: var(--p-text-color, #334155);
+  word-break: break-all;
+
+  &--revealed {
+    color: var(--qd-tone-warning, #d97706);
+  }
+}
+
+.qd-secret-state {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: var(--qd-tone-good, #16a34a);
+  color: #fff;
+}
+
+.qd-secret-action {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--p-primary-color, #10b981);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.qd-secret-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.qd-secret-input-wrap {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 1;
 
   .qd-schema-secret-input {
     width: 100%;
     padding-right: 2.25rem;
   }
 
-  &[data-secret='set'] .qd-schema-secret-input::placeholder {
-    color: var(--p-text-color, #334155);
-    letter-spacing: 0.05em;
-  }
-
   .qd-schema-secret-eye {
     position: absolute;
     right: 0.5rem;
   }
+}
+
+.qd-secret-edit > .qd-secret-action {
+  margin-left: 0;
+}
+
+.qd-secret-replaced {
+  color: var(--qd-tone-warning, #d97706);
 }
 
 .qd-schema-chips {

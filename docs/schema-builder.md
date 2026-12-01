@@ -33,7 +33,7 @@ A working page: the demo's « Log rules » (`packages/demo/src/modules/ops`).
 | Schema | Drawn as |
 |---|---|
 | `string` | a text input; `x-suggestions` (else `examples`) are offered while typing, the text staying free; `x-placeholder` (else `examples[0]`) is its placeholder |
-| `format: password` or `writeOnly: true` | a **secret**: masked and empty, its mask (`secretMask`) or its help (`x-placeholder`, else `description`) as placeholder; typed, a new value; left blank, unchanged; with `canReveal` and `revealSecret(path)`, an eye shows its value in place for `revealTimeout` ms (`@secret-revealed` gives the path, never the value) |
+| `format: password` or `writeOnly: true` | a **secret**: when set, a value (a lock, its mask from `secretMask`, « set ») with « Replace », which opens a masked, empty input; empty, the input, its help (`x-placeholder`, else `description`) as placeholder; typed, a new value; left blank or cancelled, unchanged; with `canReveal` and `revealSecret(path)`, an eye shows its value in place for `revealTimeout` ms (`@secret-revealed` gives the path, never the value) |
 | `enum` | a select, labelled by `x-enumLabels` |
 | `number`, `integer`, `boolean` | a number input, a checkbox |
 | `string` with `x-qd-param: threshold` (or `x-widget: threshold`) | an operator and a number: `>= 20%` (`x-unit: '%'`) |

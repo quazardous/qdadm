@@ -49,14 +49,12 @@ describe('secrets in the builder (#5649)', () => {
     return w
   }
 
-  it('masked and empty, its mask as placeholder, never its value in the page', async () => {
+  it('a set secret shows as a value (#5657), its mask; never its value in the page', async () => {
     const w = mountBuilder({ secretMask: { 'stores[*].token': 'api' } })
     await flushPromises()
-    const pw = w.find('[data-field="password"] input')
-    expect(pw.element.value).toBe('')
-    expect(pw.attributes('type')).toBe('password')
-    expect(pw.attributes('placeholder')).toBe('••••••••')
-    expect(w.find('[data-field="token"] input').attributes('placeholder')).toBe('sk_live_••••••••')
+    expect(w.find('[data-field="password"] [data-secret-mask]').text()).toBe('••••••••')
+    expect(w.find('[data-field="password"] input').exists()).toBe(false)
+    expect(w.find('[data-field="token"] [data-secret-mask]').text()).toBe('sk_live_••••••••')
     expect(w.find('[data-field="password"]').text()).toContain('Unchanged if empty')
     expect(w.html()).not.toContain('hunter2')
     expect(w.html()).not.toContain('8f2a9c71')
@@ -65,6 +63,7 @@ describe('secrets in the builder (#5649)', () => {
   it('typed, a patch of the text, comments kept; emptied, the value back', async () => {
     const w = mountBuilder()
     await flushPromises()
+    await w.find('[data-field="password"] [data-secret-replace]').trigger('click')
     const pw = w.find('[data-field="password"] input')
     await pw.setValue('n3w')
     expect(w.props('modelValue')).toContain('password: n3w')
@@ -80,9 +79,7 @@ describe('secrets in the builder (#5649)', () => {
     await w.find('[data-field="password"] [data-eye="reveal"]').trigger('click')
     await flushPromises()
     expect(revealSecret).toHaveBeenCalledWith(['stores', 0, 'password'])
-    const pw = w.find('[data-field="password"] input')
-    expect(pw.element.value).toBe('hunter2-long')
-    expect(pw.attributes('readonly')).toBeDefined()
+    expect(w.find('[data-field="password"] [data-secret-shown]').text()).toBe('hunter2-long')
     expect(w.emitted('secret-revealed')).toEqual([[['stores', 0, 'password']]])
     expect(w.emitted('update:modelValue')).toBeUndefined()
   })

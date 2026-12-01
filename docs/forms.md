@@ -278,10 +278,12 @@ The label is `title`, else the key; the help is `description`; `x-label` adds a
 badge. Local `$ref`s are resolved. Groups are open down to `openDepth` (2), and
 deeper ones open when they hold a change or a problem.
 
-**Secrets.** A secret's input is masked and stays empty: its mask (or its help,
-`x-placeholder` else `description`, when it holds no value) is the placeholder;
-with a mask, that help shows under it. Typed, it sets the value; emptied, it
-puts back the value it had; left blank, nothing changes. In the raw face a secret
+**Secrets.** A set secret shows as a value, never as a placeholder: a lock, its
+mask in monospace, « set », its help (`x-placeholder`, else `description`) under
+it. « Replace » opens a masked, empty input (« New value (unchanged if empty) »):
+typed, it sets the value; emptied, it puts back the value it had; « Cancel »
+closes it and restores the value. An empty secret is the input itself, its help as
+placeholder. In the raw face a secret
 is its mask only: a mask left as it is keeps the secret, a key removed comes back
 (removing its whole object removes it), anything else typed there is a new secret.
 
