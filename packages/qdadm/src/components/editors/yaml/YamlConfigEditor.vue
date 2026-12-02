@@ -26,10 +26,13 @@
  *
  * `decorations` (#5673): the app's icons by path, in every view of the editor
  * (vanilla-yamleditor's, passed as they are); they change neither the text nor dirty.
+ *
+ * `suggest` and `completion` (#5682): the app's values for `x-suggest` fields,
+ * in every view, and the text view's completion from the schema (on by default).
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import Textarea from 'primevue/textarea'
-import { maskSecrets, validate, yamlChangedPaths, type YamlDecoration, type YamlSecretMaskOption, type YamlEditorMode, type YamlEditorStatus, type YamlPath, type YamlProblem } from '@quazardous/vanilla-yamleditor'
+import { maskSecrets, validate, yamlChangedPaths, type YamlDecoration, type YamlSuggestFn, type YamlSecretMaskOption, type YamlEditorMode, type YamlEditorStatus, type YamlPath, type YamlProblem } from '@quazardous/vanilla-yamleditor'
 import QdButton from '../../base/QdButton.vue'
 import QdMessage from '../../base/QdMessage.vue'
 import SimpleDialog from '../../dialogs/SimpleDialog.vue'
@@ -78,6 +81,10 @@ interface Props {
   revealTimeout?: number
   /** Icons on entries, by path, in every view of the editor (#5673) */
   decorations?: YamlDecoration[]
+  /** The app's values for `x-suggest` fields, in every view of the editor (#5682) */
+  suggest?: YamlSuggestFn
+  /** The text view completes keys and values from the schema (default: on with a schema) */
+  completion?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -97,6 +104,8 @@ const props = withDefaults(defineProps<Props>(), {
   revealSecret: undefined,
   revealTimeout: undefined,
   decorations: () => [],
+  suggest: undefined,
+  completion: undefined,
 })
 
 const emit = defineEmits<{
@@ -477,6 +486,8 @@ defineExpose({
       :reveal-timeout="revealTimeout"
       :on-reveal="(path: YamlPath) => emit('reveal', path)"
       :decorations="decorations"
+      :suggest="suggest"
+      :completion="completion"
       @status="onStatus"
     />
 

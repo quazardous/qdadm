@@ -13,6 +13,10 @@
  * <QdSchemaForm v-model="sheet" :schema="schema" :original="loaded" :problems="problems"
  *   secret-mask="api" can-reveal :reveal-secret="(path) => api.secret(path)" />
  *
+ * Suggestions (#5682): a text field offers `x-suggestions` (else `examples`),
+ * then, with `x-suggest: "<source>"`, what the app's `suggest` answers, asked
+ * on focus and after a pause in the typing; merged as vanilla-yamleditor does.
+ *
  * Runtime props (#5469): an app's JavaScript build compiles qdadm's .vue.
  */
 import { computed, ref, useSlots, watch, type PropType } from 'vue'
@@ -33,6 +37,7 @@ import {
   toPath,
   type FieldProblem,
   type FieldDecoration,
+  type FieldSuggestFn,
   type JsonSchemaNode,
   type SecretMaskOption,
   type ValuePath,
@@ -67,6 +72,8 @@ const props = defineProps({
   readOnly: { type: Boolean, default: false },
   /** `[{ path, icon, text, severity, tooltip, onClick }]`: the app's icons after a field's label (#5671) */
   decorations: { type: Array as PropType<FieldDecoration[]>, default: () => [] },
+  /** `(source, { path, prefix, document })`: the app's values for `x-suggest` fields (#5682) */
+  suggest: { type: Function as PropType<FieldSuggestFn>, default: null },
 })
 const emit = defineEmits<{
   (e: 'update:modelValue', value: unknown): void
@@ -153,6 +160,7 @@ provideSchemaForm({
   problems: () => problemMap.value,
   changed: () => changedSet.value,
   decorations: () => decorationMap.value,
+  suggest: () => props.suggest ?? null,
   originalAt: (path) => getAt(props.original, path),
   hasOriginal: () => props.original !== undefined,
   mask: (path, value) => maskOf(props.secretMask, path, value),

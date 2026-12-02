@@ -7,7 +7,7 @@
  *
  * Runtime props (#5469): an app's JavaScript build compiles qdadm's .vue.
  */
-import { computed, reactive, ref, type PropType } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, type PropType } from 'vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
@@ -15,7 +15,21 @@ import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
 import QdSchemaFormSecret from './QdSchemaFormSecret.vue'
 import QdFieldDecorations from './QdFieldDecorations.vue'
-import { fieldKind, fieldsOf, pathKey, placeholderOf, suggestionsOf, type FieldKind, type JsonSchemaNode, type ValuePath } from './schemaForm'
+import {
+  fieldKind,
+  fieldsOf,
+  mergeSuggestions,
+  pathKey,
+  placeholderOf,
+  suggestSourceOf,
+  suggestionsOf,
+  SuggestRequest,
+  type FieldKind,
+  type FieldSuggestion,
+  type JsonSchemaNode,
+  type SuggestionItem,
+  type ValuePath,
+} from './schemaForm'
 import { SlotOutlet, useSchemaForm } from './schemaFormContext'
 
 defineOptions({ name: 'QdSchemaFormFields' })
@@ -44,8 +58,29 @@ interface Field {
   /** A secret's help: `x-placeholder`, else `description` */
   secretHelp: string
   placeholder: string
-  suggestions: string[]
+  /** The schema's list, then the app's answer (#5682) */
+  suggestions: SuggestionItem[]
+  /** `x-suggest`: the app's source, asked while typing; null: none */
+  source: string | null
 }
+
+// The app's answers by path text, and one request per field: the last answer counts (#5682)
+const answers = reactive<Record<string, FieldSuggestion[]>>({})
+const requests = new Map<string, SuggestRequest>()
+function askSuggestions(f: Field, prefix: string, now: boolean): void {
+  const suggest = ctx.suggest()
+  const source = f.source
+  if (!suggest || !source) return
+  let request = requests.get(f.pathText)
+  if (!request) requests.set(f.pathText, (request = new SuggestRequest()))
+  request.ask(
+    () => suggest(source, { path: f.path, prefix, document: ctx.value() }),
+    (list) => (answers[f.pathText] = list),
+    (error) => console.warn('[qdadm] suggest:', error),
+    now
+  )
+}
+onBeforeUnmount(() => requests.forEach((r) => r.cancel()))
 
 const fields = computed<Field[]>(() =>
   fieldsOf(props.schema, props.value, ctx.root()).map(({ key, schema }) => {
@@ -64,7 +99,8 @@ const fields = computed<Field[]>(() =>
       help: typeof schema?.description === 'string' ? schema.description : '',
       secretHelp: typeof schema?.['x-placeholder'] === 'string' ? (schema['x-placeholder'] as string) : typeof schema?.description === 'string' ? schema.description : '',
       placeholder: placeholderOf(schema),
-      suggestions: suggestionsOf(schema),
+      suggestions: mergeSuggestions(suggestionsOf(schema), answers[pathKey(path)] ?? []),
+      source: suggestSourceOf(schema),
     }
   })
 )
@@ -209,13 +245,14 @@ function removeChip(f: Field, i: number): void {
             :type="f.kind.inputType"
             :modelValue="(f.value as string) ?? ''"
             :placeholder="f.placeholder || undefined"
-            :list="f.suggestions.length ? `${ctx.id(f.path)}-list` : undefined"
-            :autocomplete="f.suggestions.length ? 'off' : undefined"
+            :list="f.suggestions.length || f.source ? `${ctx.id(f.path)}-list` : undefined"
+            :autocomplete="f.suggestions.length || f.source ? 'off' : undefined"
             :disabled="ctx.readOnly()"
-            @update:modelValue="(v: string | undefined) => ctx.update(f.path, v ?? '')"
+            @focus="askSuggestions(f, String(f.value ?? ''), true)"
+            @update:modelValue="(v: string | undefined) => (ctx.update(f.path, v ?? ''), askSuggestions(f, v ?? '', false))"
           />
-          <datalist v-if="f.suggestions.length" :id="`${ctx.id(f.path)}-list`" data-suggestions>
-            <option v-for="o in f.suggestions" :key="o" :value="o"></option>
+          <datalist v-if="f.suggestions.length || f.source" :id="`${ctx.id(f.path)}-list`" data-suggestions>
+            <option v-for="o in f.suggestions" :key="o.text" :value="o.text" :label="o.label"></option>
           </datalist>
         </template>
         <div v-else-if="f.kind.kind === 'chips'" class="qd-schema-chips" data-chips>

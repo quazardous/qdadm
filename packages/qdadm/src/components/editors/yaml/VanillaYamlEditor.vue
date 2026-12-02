@@ -18,6 +18,10 @@
  *
  * Decorations (#5671): `decorations`, the lib's icons by path (a tooltip, a
  * click), after the key in the tree and the form and in the text view's gutter.
+ *
+ * Suggestions (#5682): `suggest`, the app's source for `x-suggest` fields, in
+ * every view; `completion` (on by default with a schema) the text view's
+ * completion of keys and values from the schema.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -31,6 +35,7 @@ import {
   type YamlPath,
   type YamlSecretMaskOption,
   type YamlDecoration,
+  type YamlSuggestFn,
 } from '@quazardous/vanilla-yamleditor'
 import '@quazardous/vanilla-yamleditor/styles.css'
 import { useI18n } from '../../../i18n/useI18n'
@@ -63,6 +68,10 @@ interface Props {
   onReveal?: (path: YamlPath) => void
   /** Icons on entries, by path, in every view; they never touch the text */
   decorations?: YamlDecoration[]
+  /** The app's values for `x-suggest` fields: `(source, { path, prefix, document })`, in every view */
+  suggest?: YamlSuggestFn
+  /** The text view completes keys and values from the schema (default: on with a schema) */
+  completion?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -83,6 +92,8 @@ const props = withDefaults(defineProps<Props>(), {
   revealTimeout: undefined,
   onReveal: undefined,
   decorations: () => [],
+  suggest: undefined,
+  completion: undefined,
 })
 
 const emit = defineEmits<{
@@ -161,6 +172,8 @@ onMounted(() => {
       mainMenuBar: props.mainMenuBar,
       ...secretProps(),
       decorations: props.decorations,
+      suggest: props.suggest,
+      completion: props.completion,
       labels: labels(),
       translate,
       onChange: (text, status) => {
@@ -196,6 +209,10 @@ watch(
 watch(
   () => props.decorations,
   (decorations) => editor?.updateProps({ decorations })
+)
+watch(
+  () => [props.suggest, props.completion] as const,
+  ([suggest, completion]) => editor?.updateProps({ suggest, completion })
 )
 watch(locale, () => editor?.updateProps({ labels: labels() }))
 watch(

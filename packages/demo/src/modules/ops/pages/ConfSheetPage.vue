@@ -4,6 +4,7 @@
  * (#5645): typed fields, nested groups, secrets masked (the API keys show
  * their prefix), revealed one or all for 30 s, changes and problems marked.
  * A key with a change waiting for review carries an icon in every view (#5671).
+ * A carrier's warehouse is suggested by the app, from its region (#5682).
  */
 import { computed, ref } from 'vue'
 import { usePageTitle, StructuredField } from '@quazardous/qdadm'
@@ -40,6 +41,7 @@ const schema = {
           password: { ...secret, title: 'Password', description: 'Rotated every 90 days' },
           api_key: { ...secret, title: 'API key', 'x-label': 'api', 'x-placeholder': 'Rotated by the ops team; unchanged if empty' },
           region: { type: 'string', title: 'Region', 'x-suggestions': ['eu-west-1', 'eu-central-1', 'us-east-1'], examples: ['eu-west-1'] },
+          warehouse: { type: 'string', title: 'Warehouse', description: 'Suggested from the region', 'x-suggest': 'warehouses' },
           timeout: { type: 'integer', minimum: 1, maximum: 120, title: 'Timeout', 'x-label': 's' },
           mode: { enum: ['live', 'sandbox'], title: 'Mode' },
         },
@@ -59,8 +61,8 @@ const VAULT = {
 const loaded = () => ({
   shop: { name: 'Demo shop', support: 'help@demo.test', maintenance: false, locales: ['fr', 'en'] },
   carrier: {
-    dhl: { url: 'https://api.dhl.test', login: 'demo', password: VAULT['carrier.dhl.password'], api_key: VAULT['carrier.dhl.api_key'], timeout: 30, mode: 'live' },
-    ups: { url: 'https://ups.test/v2', login: 'demo-ups', password: VAULT['carrier.ups.password'], api_key: VAULT['carrier.ups.api_key'], timeout: 200, mode: 'sandbox' },
+    dhl: { url: 'https://api.dhl.test', login: 'demo', password: VAULT['carrier.dhl.password'], api_key: VAULT['carrier.dhl.api_key'], region: 'eu-west-1', timeout: 30, mode: 'live' },
+    ups: { url: 'https://ups.test/v2', login: 'demo-ups', password: VAULT['carrier.ups.password'], api_key: VAULT['carrier.ups.api_key'], region: 'us-east-1', timeout: 200, mode: 'sandbox' },
   },
   notes: 'Carrier keys are rotated by the ops team.',
 })
@@ -95,6 +97,20 @@ const decorations = [
   },
 ]
 
+// The app's source for `x-suggest` fields: a carrier's warehouses depend on its region, served after 300 ms (#5682)
+const WAREHOUSES = {
+  'eu-west-1': [{ value: 'dub-1', label: 'Dublin 1' }, { value: 'dub-2', label: 'Dublin 2 (cold)' }],
+  'eu-central-1': [{ value: 'fra-1', label: 'Frankfurt 1' }],
+  'us-east-1': [{ value: 'iad-1', label: 'Ashburn 1' }, { value: 'cmh-2', label: 'Columbus 2' }],
+}
+async function suggest(source, { path, document }) {
+  await new Promise((r) => setTimeout(r, 300))
+  if (source !== 'warehouses') return []
+  const region = document?.carrier?.[path[1]]?.region
+  // The browser's list narrows on what is typed (prefix); a real source would query with it
+  return WAREHOUSES[region] ?? Object.values(WAREHOUSES).flat()
+}
+
 async function revealSecret(path) {
   await new Promise((r) => setTimeout(r, 300))
   return VAULT[path.join('.')] ?? ''
@@ -119,7 +135,7 @@ function reset() {
         <p class="hint">
           A form drawn from the sheet's JSON Schema. A set secret shows as its mask; the API keys show their prefix; « Replace »
           types a new one. With the right, the eye reveals one secret, or all of them, for 30 seconds. In the YAML face the
-          editor hides the secrets too: leave one as it is to keep it; the gutter's eye writes it in place, editable. The GitHub icon marks a key with a change waiting for review, in every view.
+          editor hides the secrets too: leave one as it is to keep it; the gutter's eye writes it in place, editable. The GitHub icon marks a key with a change waiting for review, in every view. A carrier's warehouse is suggested from its region; in the YAML text, Ctrl+Space completes keys and values from the schema.
         </p>
         <div class="actions">
           <label class="toggle"><Checkbox v-model="allowed" binary input-id="may-reveal" /> May reveal secrets</label>
@@ -135,6 +151,7 @@ function reset() {
           :can-reveal="allowed"
           :reveal-secret="revealSecret"
           :decorations="decorations"
+          :suggest="suggest"
           reveal-all
           raw-height="24rem"
           @changed="(paths) => (changed = paths)"

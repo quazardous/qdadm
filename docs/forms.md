@@ -267,7 +267,7 @@ from the JSON Schema: a config sheet needs no hand-written form.
 | `boolean` | a switch |
 | `integer` / `number` | a number (`minimum`, `maximum`) |
 | `enum` | a choice |
-| `string`, `format: uri` / `email` / `date` | a text input of that type; `x-suggestions` (else `examples`) offered while typing, `x-placeholder` (else `examples[0]`) its placeholder |
+| `string`, `format: uri` / `email` / `date` | a text input of that type; `x-suggestions` (else `examples`) offered while typing, then the app's values for `x-suggest` (see Suggestions), `x-placeholder` (else `examples[0]`) its placeholder |
 | `string`, `format: textarea` | a text area |
 | array of strings | chips |
 | `object` (`properties`, `additionalProperties`) | a group that folds, with its dotted path |
@@ -332,12 +332,26 @@ HTMLElement`; without one, `text` (default `●`). `severity` (`info` by default
 further. They never touch the value, `@changed` nor the undo history; a path not in
 the value is skipped. The JSON face has none.
 
+**Suggestions.** A text field with `x-suggest: "<source>"` (a name the app
+chooses: `"channels"`, `"meta-keys"`) asks `suggest(source, { path, prefix,
+document })` when it gets the focus and after a 200 ms pause in the typing: `path`
+in segments, `prefix` what is typed, `document` the whole value, so a source may
+depend on another field. The answer is a list of values or of `{ value, label?,
+description? }` (the label is what the list shows), sync or a promise. The field
+offers its schema's list (`x-suggestions`, else `examples`) then the answer, each
+value once (compared as text), the first kept: vanilla-yamleditor's rule, the
+same in its views. Only the answer to the last question counts; a failing source
+leaves the schema's list (a console warning) and never holds up the typing.
+Without `suggest`, `x-suggest` alone offers nothing. The YAML face passes
+`suggest` to the editor, for its form, tree and text (where it also completes keys
+and values from the schema); the JSON face has none.
+
 **Slots.** `#field-<path>` replaces a field (scope `{ value, path, schema, update,
 problems, changed }`), `#field-extra-<path>` adds under it. The path has dots, which
 a static `#name` reads as modifiers: name the slot through a dynamic `#[name]`.
 
 `changedPaths`, `secretPaths`, `isSecret`, `maskValue`, `unmaskValue`,
-`resolveSecretMask` and `secretMasks` are exported for an app's own code. In the
+`resolveSecretMask`, `secretMasks` and `mergeSuggestions` are exported for an app's own code. In the
 demo: Features › Config sheet.
 
 #### Permissions as chips or YAML
@@ -426,6 +440,8 @@ npm install @quazardous/vanilla-yamleditor
 | `lint` | Warn on valid YAML that is likely a typo, such as `port :: 8080` (default `true`); warnings never block a save |
 | `readOnly`, `height`, `mainMenuBar` | |
 | `decorations` | `[{ path, icon, text, severity, tooltip, onClick }]`: the app's icons on entries, after the key in the tree and the form, in the text's gutter (vanilla-yamleditor's, passed as they are) |
+| `suggest` | `(source, { path, prefix, document }) => values`: the app's values for `x-suggest` fields, in every view (see `QdSchemaForm`'s Suggestions) |
+| `completion` | The text view completes keys (the missing ones, `required` first) and values (`enum`, `const`, suggestions) from the schema, on Ctrl+Space and while typing. Default: on with a schema; `false` turns it off |
 | `secretMask`, `canReveal`, `revealSecret`, `revealTimeout`, `onReveal` | Secrets (`format: password` / `writeOnly`): what a set one shows, and its value seen on the app's terms (vanilla-yamleditor's options, passed as they are; `onReveal(path)` never gets the value) |
 
 `@status` gives the parsed value, the syntax errors and the problems after each change. While the text has a syntax error, the tree and form views are refused and the error shows at its line.
@@ -460,7 +476,8 @@ and `@reveal` gives the path, never the value. The diff texts are
 `decorations` (`[{ path, icon, text, severity, tooltip, onClick }]`, the path as
 segments) puts the app's icons on keys in every view of the editor, as
 `VanillaYamlEditor` does; a new list replaces the last, and neither the text nor
-the unsaved state moves.
+the unsaved state moves. `suggest` and `completion` go to that editor, as on
+`VanillaYamlEditor`.
 
 `builder` (`true`, or `{ handlers }`) adds a **Builder** view: the whole document built by clicking, its structure read from the loaded schema ([schema-builder.md](schema-builder.md)).
 

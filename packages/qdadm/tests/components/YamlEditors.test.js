@@ -252,6 +252,20 @@ describe('YamlConfigEditor (#4303)', () => {
     expect(w.emitted('update:dirty')?.some(([d]) => d)).not.toBe(true)
   })
 
+  it('suggest and completion (#5682): relayed to the editor; completion left to the lib by default', async () => {
+    const suggest = vi.fn(async () => [])
+    const w = mountConfig(makeAdapter(), { suggest })
+    await flushPromises()
+    const editor = w.findComponent({ name: 'VanillaYamlEditor' })
+    expect(editor.props('suggest')).toBe(suggest)
+    expect(editor.props('completion')).toBeUndefined()
+    const lib = editor.vm.editor()
+    const update = vi.spyOn(lib, 'updateProps')
+    await w.setProps({ completion: false })
+    expect(editor.props('completion')).toBe(false)
+    expect(update).toHaveBeenCalledWith({ suggest, completion: false })
+  })
+
   it('the review lists the changed keys; a click goes back to the field; comments alone list none (#4412)', async () => {
     const w = mountConfig(makeAdapter())
     await flushPromises()

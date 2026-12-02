@@ -111,7 +111,102 @@ const typeOf = (schema: JsonSchemaNode): string | undefined => {
 export function suggestionsOf(schema: unknown): string[] {
   if (!isObject(schema)) return []
   const list = Array.isArray(schema['x-suggestions']) ? schema['x-suggestions'] : Array.isArray(schema.examples) ? schema.examples : []
-  return (list as unknown[]).filter((v) => typeof v === 'string' || typeof v === 'number').map(String)
+  return (list as unknown[]).filter((v) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(String)
+}
+
+/** A value offered by the app's source: the value, or with a label (what the list shows) and a description (#5682) */
+export type FieldSuggestion = string | number | boolean | { value: unknown; label?: string; description?: string }
+
+/** What the app's source is told: the field's path (segments), what is typed, the whole value edited */
+export interface FieldSuggestContext {
+  path: ValuePath
+  prefix: string
+  document: unknown
+}
+
+/** The app's sources: `x-suggest: "<source>"` on a field asks `suggest(source, ctx)` (vanilla-yamleditor's YamlSuggestFn) */
+export type FieldSuggestFn = (source: string, ctx: FieldSuggestContext) => Promise<FieldSuggestion[]> | FieldSuggestion[]
+
+/** A suggestion as offered: the text that goes in the field, its label */
+export interface SuggestionItem {
+  text: string
+  label?: string
+}
+
+function suggestionItem(s: unknown): SuggestionItem | null {
+  if (s !== null && typeof s === 'object' && !Array.isArray(s) && 'value' in s) {
+    const { value, label } = s as { value: unknown; label?: unknown }
+    const item = suggestionItem(value)
+    if (item && typeof label === 'string' && label) item.label = label
+    return item
+  }
+  if (s === null || s === undefined || typeof s === 'object' || typeof s === 'function') return null
+  return { text: String(s) }
+}
+
+/**
+ * The lists merged as vanilla-yamleditor merges them (its docs/schema.md,
+ * « Suggestions »): in order, each value once (compared as text), the first kept
+ */
+export function mergeSuggestions(...lists: unknown[][]): SuggestionItem[] {
+  const out: SuggestionItem[] = []
+  const seen = new Set<string>()
+  for (const list of lists)
+    for (const s of list) {
+      const item = suggestionItem(s)
+      if (!item || seen.has(item.text)) continue
+      seen.add(item.text)
+      out.push(item)
+    }
+  return out
+}
+
+/** The source a field asks the app for (`x-suggest`), if any */
+export function suggestSourceOf(schema: unknown): string | null {
+  const source = isObject(schema) ? schema['x-suggest'] : undefined
+  return typeof source === 'string' && source ? source : null
+}
+
+/**
+ * Asks the app after a pause in the typing (200 ms), or at once; only the
+ * answer to the last question counts. A failure gives no answer and goes to
+ * `onError`; it never stops the typing.
+ */
+export class SuggestRequest {
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private seq = 0
+  private readonly delay: number
+
+  constructor(delay = 200) {
+    this.delay = delay
+  }
+
+  ask(question: () => Promise<FieldSuggestion[]> | FieldSuggestion[], answer: (list: FieldSuggestion[]) => void, onError: (error: Error) => void, now = false): void {
+    if (this.timer) clearTimeout(this.timer)
+    const seq = ++this.seq
+    const run = async (): Promise<void> => {
+      this.timer = undefined
+      let got: unknown
+      try {
+        got = await question()
+      } catch (err) {
+        if (seq !== this.seq) return
+        answer([])
+        onError(err instanceof Error ? err : new Error(String(err)))
+        return
+      }
+      if (seq === this.seq) answer(Array.isArray(got) ? (got as FieldSuggestion[]) : [])
+    }
+    if (now) void run()
+    else this.timer = setTimeout(run, this.delay)
+  }
+
+  /** Forget the question asked: its answer will not count */
+  cancel(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = undefined
+    this.seq++
+  }
 }
 
 /** An input's placeholder: `x-placeholder`, else the first of `examples` */

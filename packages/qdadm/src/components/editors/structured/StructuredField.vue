@@ -42,6 +42,9 @@
  * Decorations (#5671): `decorations`, `[{ path, icon, text, severity, tooltip,
  * onClick }]`, the app's icons on fields by path: after the label in the
  * form, and in every view of the YAML face (vanilla-yamleditor's own).
+ *
+ * Suggestions (#5682): `suggest`, `(source, { path, prefix, document })`, the
+ * app's values for `x-suggest` fields, in the form and every view of the YAML face.
  */
 import { ref, computed, watch, nextTick, useSlots } from 'vue'
 import SelectButton from 'primevue/selectbutton'
@@ -49,7 +52,7 @@ import QdMessage from '../../base/QdMessage.vue'
 import { useI18n } from '../../../i18n/useI18n'
 import { getStructuredFace, structuredFaceOptions, type StructuredFormat } from './faces'
 import QdSchemaForm from './QdSchemaForm.vue'
-import { changedPaths, maskValue, pathKey, toPath, unmaskValue, type FieldDecoration, type FieldProblem, type SecretMaskOption, type ValuePath } from './schemaForm'
+import { changedPaths, maskValue, pathKey, toPath, unmaskValue, type FieldDecoration, type FieldProblem, type FieldSuggestFn, type SecretMaskOption, type ValuePath } from './schemaForm'
 
 export type StructuredViewMode = 'structured' | 'raw'
 
@@ -75,6 +78,8 @@ interface Props {
   revealAll?: boolean
   revealTimeout?: number
   decorations?: FieldDecoration[]
+  /** The app's values for `x-suggest` fields (#5682) */
+  suggest?: FieldSuggestFn | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -99,6 +104,7 @@ const props = withDefaults(defineProps<Props>(), {
   revealAll: false,
   revealTimeout: 30000,
   decorations: () => [],
+  suggest: null,
 })
 
 const emit = defineEmits<{
@@ -189,8 +195,8 @@ const secretFaceProps = computed(() =>
       }
     : {}
 )
-// The YAML face draws the decorations in its views (#5671); the JSON face has none
-const decorationFaceProps = computed(() => (props.format === 'yaml' ? { decorations: props.decorations } : {}))
+// The YAML face draws the decorations (#5671) and asks the suggestions (#5682) in its views; the JSON face has neither
+const decorationFaceProps = computed(() => (props.format === 'yaml' ? { decorations: props.decorations, suggest: props.suggest } : {}))
 function onRawReveal(path: ValuePath): void {
   emit('reveal', { paths: [pathKey(path)] })
 }
@@ -277,6 +283,7 @@ defineExpose({ viewMode, invalid })
         :revealAll="revealAll"
         :revealTimeout="revealTimeout"
         :decorations="decorations"
+        :suggest="suggest ?? undefined"
         @update:modelValue="(v: unknown) => emit('update:modelValue', v)"
         @reveal="(payload: { paths: string[] }) => emit('reveal', payload)"
       >

@@ -26,7 +26,7 @@ export {
   type YamlRevision,
   type YamlSaveInput,
 } from '../components/editors/yaml/yamlConfigAdapter'
-export type { JsonSchema, YamlProblem, YamlProblemInput, YamlEditorMode, YamlEditorStatus, YamlDecoration, YamlDecorationSeverity } from '@quazardous/vanilla-yamleditor'
+export type { JsonSchema, YamlProblem, YamlProblemInput, YamlEditorMode, YamlEditorStatus, YamlDecoration, YamlDecorationSeverity, YamlSuggestFn, YamlSuggestion, YamlSuggestContext } from '@quazardous/vanilla-yamleditor'
 // The rule builder (#5581): rules built by clicking, the YAML's comments kept
 export { default as QdRuleBuilder } from '../components/editors/yaml/rules/QdRuleBuilder.vue'
 export {

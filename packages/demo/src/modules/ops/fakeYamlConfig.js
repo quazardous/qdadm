@@ -52,6 +52,8 @@ export const SCHEMA = {
             ],
           },
           legacy_feed: { type: 'boolean', title: 'Legacy feed', deprecated: true, description: 'Replaced by the channel' },
+          // Values the app computes while typing, from the channel beside it (#5682)
+          supplier: { type: 'string', title: 'Supplier', description: 'Suggested from the channel', 'x-suggest': 'suppliers' },
           tags: { type: 'array', title: 'Tags', items: { type: 'string', minLength: 2 } },
           skus: { type: 'array', title: 'SKUs', items: { type: 'string', pattern: '^[A-Z][0-9]+$' } },
         },

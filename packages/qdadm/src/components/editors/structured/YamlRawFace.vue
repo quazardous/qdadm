@@ -14,11 +14,12 @@
  * itself, so this face gets the real value (#5661).
  *
  * `decorations` (#5671): the app's icons by path, in every view of the editor.
+ * `suggest` (#5682): the app's values for `x-suggest` fields, in every view.
  */
 import { computed, ref, watch } from 'vue'
-import { parseYaml, type JsonSchema, type YamlDecoration, type YamlEditorMode, type YamlPath, type YamlSecretMaskOption } from '@quazardous/vanilla-yamleditor'
+import { parseYaml, type JsonSchema, type YamlDecoration, type YamlEditorMode, type YamlPath, type YamlSecretMaskOption, type YamlSuggestFn } from '@quazardous/vanilla-yamleditor'
 import VanillaYamlEditor from '../yaml/VanillaYamlEditor.vue'
-import { pathKey, toPath, type FieldDecoration } from './schemaForm'
+import { pathKey, toPath, type FieldDecoration, type FieldSuggestFn } from './schemaForm'
 
 const props = withDefaults(
   defineProps<{
@@ -33,6 +34,7 @@ const props = withDefaults(
     revealSecrets?: ((paths: YamlPath[]) => Promise<Record<string, string>>) | null
     revealTimeout?: number
     decorations?: FieldDecoration[]
+    suggest?: FieldSuggestFn | null
   }>(),
   {
     height: '400px',
@@ -44,6 +46,7 @@ const props = withDefaults(
     revealSecrets: null,
     revealTimeout: undefined,
     decorations: () => [],
+    suggest: null,
   }
 )
 
@@ -115,6 +118,7 @@ const yamlDecorations = computed<YamlDecoration[]>(() => props.decorations.map((
     :revealTimeout="revealTimeout"
     :onReveal="(path: YamlPath) => emit('reveal', path)"
     :decorations="yamlDecorations"
+    :suggest="(suggest ?? undefined) as YamlSuggestFn | undefined"
     @update:modelValue="onText"
   />
 </template>

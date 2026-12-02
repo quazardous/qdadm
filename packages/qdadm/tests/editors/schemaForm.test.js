@@ -16,10 +16,12 @@ import {
   changedPaths,
   fieldKind,
   maskValue,
+  mergeSuggestions,
   pathKey,
   resolveSecretMask,
   secretMasks,
   secretPaths,
+  suggestSourceOf,
   toPath,
   unmaskValue,
 } from '../../src/components/editors/structured/schemaForm'
@@ -69,6 +71,18 @@ const VALUE = {
 }
 
 describe('schemaForm model (#5645)', () => {
+  it('suggestions (#5682): merged in order, each value once as text, the first kept; a label kept; objects dropped', () => {
+    expect(mergeSuggestions(['a', 1, true], ['1', { value: 'b', label: 'Bee' }, { value: 'a', label: 'A' }, null, { x: 1 }, ['c']])).toEqual([
+      { text: 'a' },
+      { text: '1' },
+      { text: 'true' },
+      { text: 'b', label: 'Bee' },
+    ])
+    expect(suggestSourceOf({ type: 'string', 'x-suggest': 'channels' })).toBe('channels')
+    expect(suggestSourceOf({ type: 'string', 'x-suggest': '' })).toBe(null)
+    expect(suggestSourceOf(undefined)).toBe(null)
+  })
+
   it('paths as text and back', () => {
     expect(pathKey(['a', 'b', 0, 'c'])).toBe('a.b[0].c')
     expect(toPath('a.b[0].c')).toEqual(['a', 'b', 0, 'c'])
@@ -294,6 +308,72 @@ describe('QdSchemaForm (#5645)', () => {
     expect(w.findAll('[data-decoration]')).toHaveLength(3)
     expect(w.emitted('update:modelValue')).toBeUndefined()
   })
+
+  describe('suggestions (#5682)', () => {
+    const SUGGEST_SCHEMA = {
+      type: 'object',
+      properties: {
+        channel: { type: 'string' },
+        warehouse: { type: 'string', 'x-suggest': 'warehouses', 'x-suggestions': ['paris', 'lyon'] },
+        sample: { type: 'string', 'x-suggest': 'warehouses', examples: ['ex'] },
+        lone: { type: 'string', 'x-suggest': 'warehouses' },
+      },
+    }
+    const options = (w, key) => w.findAll(`[data-path="${key}"] datalist option`).map((o) => [o.attributes('value'), o.attributes('label') ?? null])
+    const input = (w, key) => w.find(`[data-path="${key}"] input`)
+
+    it('on focus, the app is asked at once: source, path, prefix, the whole value; its answer after the schema list, each value once', async () => {
+      const suggest = vi.fn(async () => ['lyon', { value: 'nice', label: 'Nice (06)' }])
+      const w = mountForm({ schema: SUGGEST_SCHEMA, modelValue: { channel: 'shop', warehouse: 'p' }, suggest })
+      expect(options(w, 'warehouse')).toEqual([['paris', null], ['lyon', null]])
+      await input(w, 'warehouse').trigger('focus')
+      await flushPromises()
+      expect(suggest).toHaveBeenCalledWith('warehouses', { path: ['warehouse'], prefix: 'p', document: { channel: 'shop', warehouse: 'p' } })
+      expect(options(w, 'warehouse')).toEqual([['paris', null], ['lyon', null], ['nice', 'Nice (06)']])
+    })
+
+    it('while typing, asked after a 200 ms pause; only the last answer counts', async () => {
+      const resolvers = []
+      const suggest = vi.fn((source, { prefix }) => new Promise((r) => resolvers.push(() => r([`${prefix}-x`]))))
+      const w = mountForm({ schema: SUGGEST_SCHEMA, modelValue: {}, suggest })
+      await input(w, 'lone').setValue('a')
+      await input(w, 'lone').setValue('ab')
+      expect(suggest).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(200)
+      expect(suggest).toHaveBeenCalledTimes(1)
+      expect(suggest.mock.calls[0][1].prefix).toBe('ab')
+      await input(w, 'lone').setValue('abc')
+      vi.advanceTimersByTime(200)
+      expect(suggest).toHaveBeenCalledTimes(2)
+      // The later question answers first; the earlier answer, late, is dropped
+      resolvers[1]()
+      await flushPromises()
+      resolvers[0]()
+      await flushPromises()
+      expect(options(w, 'lone')).toEqual([['abc-x', null]])
+    })
+
+    it('a failing source keeps the schema list and warns; examples stand when there are no x-suggestions', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const suggest = vi.fn(async () => {
+        throw new Error('down')
+      })
+      const w = mountForm({ schema: SUGGEST_SCHEMA, modelValue: {}, suggest })
+      await input(w, 'sample').trigger('focus')
+      await flushPromises()
+      expect(options(w, 'sample')).toEqual([['ex', null]])
+      expect(warn).toHaveBeenCalled()
+      warn.mockRestore()
+    })
+
+    it('without suggest, x-suggest alone offers nothing and asks no one', async () => {
+      const w = mountForm({ schema: SUGGEST_SCHEMA, modelValue: {} })
+      await input(w, 'lone').trigger('focus')
+      await flushPromises()
+      expect(options(w, 'lone')).toEqual([])
+      expect(options(w, 'warehouse')).toEqual([['paris', null], ['lyon', null]])
+    })
+  })
 })
 
 describe('StructuredField from a schema (#5645)', () => {
@@ -357,6 +437,14 @@ describe('StructuredField from a schema (#5645)', () => {
     expect(w.find('[data-path="name"] [data-decoration]').text()).toBe('PR')
     await w.setProps({ defaultMode: 'raw', mode: 'raw' })
     expect(w.findComponent(RawFace).attributes('decorations')).toBeUndefined()
+  })
+
+  it('suggest (#5682): to the form; the JSON face gets none', async () => {
+    const suggest = vi.fn(async () => [])
+    const w = mountField({ suggest })
+    expect(w.findComponent(QdSchemaForm).props('suggest')).toBe(suggest)
+    await w.setProps({ defaultMode: 'raw', mode: 'raw' })
+    expect(w.findComponent(RawFace).attributes('suggest')).toBeUndefined()
   })
 
   it('emits the changed paths from either face', async () => {
@@ -423,6 +511,12 @@ describe('the YAML face with a schema (#5656)', () => {
     await w.setProps({ decorations: [] })
     await flushPromises()
     expect(w.find('.vye-deco-gutter .vye-deco').exists()).toBe(false)
+  })
+
+  it('suggest (#5682): to the editor, for every view', async () => {
+    const suggest = vi.fn(async () => [])
+    const w = await mountYaml({ suggest })
+    expect(w.findComponent({ name: 'VanillaYamlEditor' }).props('suggest')).toBe(suggest)
   })
 
   it('without a schema, the YAML face stays text only, with no secret option', async () => {
