@@ -263,6 +263,37 @@ describe('QdSchemaForm (#5645)', () => {
     expect(w.find('.mine').text()).toBe('shop @ name')
     expect(w.find('[data-path="carrier.dhl.password"] .expires').exists()).toBe(true)
   })
+
+  it('decorations (#5671): after the label, by path; a tooltip; a click with the path that does not fold the group', async () => {
+    const onClick = vi.fn()
+    const el = () => Object.assign(document.createElement('b'), { className: 'mine', textContent: 'PR' })
+    const w = mountForm({
+      decorations: [
+        { path: 'carrier.dhl.password', icon: 'pi pi-github', severity: 'warn', tooltip: 'PR open (1)', onClick },
+        { path: ['carrier', 'dhl'], text: '2' },
+        { path: 'name', icon: el },
+        { path: 'nowhere', text: 'x' },
+      ],
+    })
+    await nextTick()
+    const deco = w.find('[data-path="carrier.dhl.password"] .qd-schema-form-head [data-decoration]')
+    expect(deco.element.tagName).toBe('BUTTON')
+    expect(deco.attributes('title')).toBe('PR open (1)')
+    expect(deco.classes()).toContain('qd-field-deco-warn')
+    expect(deco.find('i.pi.pi-github').exists()).toBe(true)
+    const group = w.find('details[data-path="carrier.dhl"]')
+    const open = group.element.open
+    const gdeco = group.find('summary [data-decoration]')
+    expect(gdeco.element.tagName).toBe('SPAN')
+    expect(gdeco.text()).toBe('2')
+    expect(gdeco.classes()).toContain('qd-field-deco-info')
+    await deco.trigger('click')
+    expect(onClick).toHaveBeenCalledWith(['carrier', 'dhl', 'password'])
+    expect(group.element.open).toBe(open)
+    expect(w.find('[data-path="name"] [data-decoration] .mine').text()).toBe('PR')
+    expect(w.findAll('[data-decoration]')).toHaveLength(3)
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+  })
 })
 
 describe('StructuredField from a schema (#5645)', () => {
@@ -319,6 +350,15 @@ describe('StructuredField from a schema (#5645)', () => {
     expect(w.props('modelValue').carrier.dhl.password).toBe('n3w')
   })
 
+  it('decorations (#5671): to the form; the JSON face gets none', async () => {
+    const decorations = [{ path: 'name', text: 'PR' }]
+    const w = mountField({ decorations })
+    expect(w.findComponent(QdSchemaForm).props('decorations')).toEqual(decorations)
+    expect(w.find('[data-path="name"] [data-decoration]').text()).toBe('PR')
+    await w.setProps({ defaultMode: 'raw', mode: 'raw' })
+    expect(w.findComponent(RawFace).attributes('decorations')).toBeUndefined()
+  })
+
   it('emits the changed paths from either face', async () => {
     const w = mountField({ original: VALUE })
     await w.setProps({ modelValue: { ...VALUE, debug: true } })
@@ -368,6 +408,21 @@ describe('the YAML face with a schema (#5656)', () => {
     const editor = w.findComponent({ name: 'VanillaYamlEditor' })
     expect(editor.props('modes')).toEqual(['text', 'tree', 'form'])
     expect(await editor.props('revealSecret')(['carrier', 'dhl', 'api_key'])).toBe('v')
+  })
+
+  it('decorations (#5671): in every view of the editor, paths as segments; no change', async () => {
+    const onClick = vi.fn()
+    const w = await mountYaml({ schema: null, decorations: [{ path: 'carrier.dhl.login', icon: 'pi pi-github', tooltip: 'PR open (1)', onClick }] })
+    const editor = w.findComponent({ name: 'VanillaYamlEditor' })
+    expect(editor.props('decorations')).toEqual([{ path: ['carrier', 'dhl', 'login'], icon: 'pi pi-github', tooltip: 'PR open (1)', onClick }])
+    await flushPromises()
+    const deco = w.find('.vye-deco-gutter .vye-deco')
+    expect(deco.exists()).toBe(true)
+    expect(deco.attributes('title')).toBe('PR open (1)')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    await w.setProps({ decorations: [] })
+    await flushPromises()
+    expect(w.find('.vye-deco-gutter .vye-deco').exists()).toBe(false)
   })
 
   it('without a schema, the YAML face stays text only, with no secret option', async () => {

@@ -3,6 +3,7 @@
  * ConfSheetPage — a config sheet edited through a form drawn from its schema
  * (#5645): typed fields, nested groups, secrets masked (the API keys show
  * their prefix), revealed one or all for 30 s, changes and problems marked.
+ * A key with a change waiting for review carries an icon in every view (#5671).
  */
 import { computed, ref } from 'vue'
 import { usePageTitle, StructuredField } from '@quazardous/qdadm'
@@ -10,6 +11,7 @@ import '@quazardous/qdadm/editors/yaml'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
+import { useToast } from 'primevue/usetoast'
 
 usePageTitle('Config sheet')
 
@@ -82,6 +84,17 @@ const expiresSlot = 'field-extra-carrier.dhl.password'
 
 const secretMask = { 'carrier.*.api_key': 'api' }
 
+// A change waiting for review: an icon on its key, in the form, the YAML text and its tree
+const toast = useToast()
+const decorations = [
+  {
+    path: 'carrier.ups.url',
+    icon: 'pi pi-github',
+    tooltip: 'PR open (1)',
+    onClick: (path) => toast.add({ severity: 'info', summary: 'PR #128', detail: `Pending change on ${path.join('.')}`, life: 3000 }),
+  },
+]
+
 async function revealSecret(path) {
   await new Promise((r) => setTimeout(r, 300))
   return VAULT[path.join('.')] ?? ''
@@ -106,7 +119,7 @@ function reset() {
         <p class="hint">
           A form drawn from the sheet's JSON Schema. A set secret shows as its mask; the API keys show their prefix; « Replace »
           types a new one. With the right, the eye reveals one secret, or all of them, for 30 seconds. In the YAML face the
-          editor hides the secrets too: leave one as it is to keep it; the gutter's eye writes it in place, editable.
+          editor hides the secrets too: leave one as it is to keep it; the gutter's eye writes it in place, editable. The GitHub icon marks a key with a change waiting for review, in every view.
         </p>
         <div class="actions">
           <label class="toggle"><Checkbox v-model="allowed" binary input-id="may-reveal" /> May reveal secrets</label>
@@ -121,6 +134,7 @@ function reset() {
           :secret-mask="secretMask"
           :can-reveal="allowed"
           :reveal-secret="revealSecret"
+          :decorations="decorations"
           reveal-all
           raw-height="24rem"
           @changed="(paths) => (changed = paths)"

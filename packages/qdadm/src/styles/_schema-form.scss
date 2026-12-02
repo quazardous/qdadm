@@ -49,6 +49,40 @@
   color: var(--p-text-muted-color, #64748b);
 }
 
+// The app's icons after a label (#5671), as vanilla-yamleditor's .vye-deco
+.qd-field-decos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.qd-field-deco {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--qd-deco-info, var(--qd-tone-info, #3b82f6));
+
+  &.qd-field-deco-warn { color: var(--qd-deco-warn, var(--qd-tone-warning, #d97706)); }
+  &.qd-field-deco-danger { color: var(--qd-deco-danger, var(--qd-tone-critical, #dc2626)); }
+  &.qd-field-deco-success { color: var(--qd-deco-success, var(--qd-tone-good, #16a34a)); }
+  &.qd-field-deco-secondary { color: var(--qd-deco-secondary, var(--qd-tone-neutral, #6b7280)); }
+}
+
+button.qd-field-deco {
+  background: none;
+  border: 0;
+  padding: 0.1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+
+  &:hover { background: var(--p-content-hover-background, #f1f5f9); }
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+}
+
 .qd-schema-form-changed {
   font-size: 0.75rem;
   color: var(--qd-tone-warning, #d97706);

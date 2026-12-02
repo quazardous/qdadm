@@ -26,11 +26,13 @@ import {
   maskOf,
   pathKey,
   problemsByKey,
+  decorationsByKey,
   resolveSchema,
   secretPaths,
   setAt,
   toPath,
   type FieldProblem,
+  type FieldDecoration,
   type JsonSchemaNode,
   type SecretMaskOption,
   type ValuePath,
@@ -63,6 +65,8 @@ const props = defineProps({
   /** Groups open down to this depth; deeper ones open when they hold a change or a problem */
   openDepth: { type: Number, default: 2 },
   readOnly: { type: Boolean, default: false },
+  /** `[{ path, icon, text, severity, tooltip, onClick }]`: the app's icons after a field's label (#5671) */
+  decorations: { type: Array as PropType<FieldDecoration[]>, default: () => [] },
 })
 const emit = defineEmits<{
   (e: 'update:modelValue', value: unknown): void
@@ -96,6 +100,7 @@ watch(changedList, (next, prev) => {
 
 // --- Problems: under their field; those no field shows, above the form ---
 const problemMap = computed(() => problemsByKey(props.problems))
+const decorationMap = computed(() => decorationsByKey(props.decorations))
 function fieldKeys(): Set<string> {
   const out = new Set<string>()
   const walk = (schema: JsonSchemaNode, value: unknown, path: ValuePath, depth: number) => {
@@ -147,6 +152,7 @@ provideSchemaForm({
   readOnly: () => props.readOnly,
   problems: () => problemMap.value,
   changed: () => changedSet.value,
+  decorations: () => decorationMap.value,
   originalAt: (path) => getAt(props.original, path),
   hasOriginal: () => props.original !== undefined,
   mask: (path, value) => maskOf(props.secretMask, path, value),

@@ -363,6 +363,35 @@ export interface FieldProblem {
   message: string
 }
 
+// --- Decorations (#5671): vanilla-yamleditor's `decorations` contract ---
+
+export type FieldDecorationSeverity = 'info' | 'warn' | 'danger' | 'success' | 'secondary'
+
+/** An app's mark on a field, an icon after its label, by path; the YAML face shows it too */
+export interface FieldDecoration {
+  /** The field it marks, as text (`a.b[0]`) or segments; one missing is skipped */
+  path: ValuePath | string
+  /** A CSS class for an icon font (`'pi pi-github'`), or a function that makes the element */
+  icon?: string | ((decoration: FieldDecoration) => HTMLElement)
+  /** Shown without an icon (or after a class icon); default `'●'` without icon */
+  text?: string
+  /** Its colour; default 'info' */
+  severity?: FieldDecorationSeverity
+  /** On hover (the `title`) */
+  tooltip?: string
+  /** A click on it, with the field's path; the click goes no further */
+  onClick?: (path: ValuePath) => void
+}
+
+export function decorationsByKey(decorations: FieldDecoration[] | null | undefined): Map<string, FieldDecoration[]> {
+  const out = new Map<string, FieldDecoration[]>()
+  for (const d of decorations ?? []) {
+    const key = pathKey(toPath(d.path))
+    out.set(key, [...(out.get(key) ?? []), d])
+  }
+  return out
+}
+
 export function problemsByKey(problems: FieldProblem[] | null | undefined): Map<string, string[]> {
   const out = new Map<string, string[]>()
   for (const p of problems ?? []) {

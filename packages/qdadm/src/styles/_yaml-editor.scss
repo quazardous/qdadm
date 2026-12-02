@@ -17,6 +17,12 @@
   --vye-radius: var(--p-form-field-border-radius, 6px);
   --vye-error: var(--p-red-600, #dc2626);
   --vye-error-bg: var(--p-red-50, #fef2f2);
+  // The decorations (#5671), coloured as QdSchemaForm's
+  --vye-deco-info: var(--qd-deco-info, var(--qd-tone-info, #3b82f6));
+  --vye-deco-warn: var(--qd-deco-warn, var(--qd-tone-warning, #d97706));
+  --vye-deco-danger: var(--qd-deco-danger, var(--qd-tone-critical, #dc2626));
+  --vye-deco-success: var(--qd-deco-success, var(--qd-tone-good, #16a34a));
+  --vye-deco-secondary: var(--qd-deco-secondary, var(--qd-tone-neutral, #6b7280));
 }
 
 .dark-mode .qd-yaml-editor .vye {

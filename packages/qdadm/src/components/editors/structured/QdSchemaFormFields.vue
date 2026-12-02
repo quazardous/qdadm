@@ -14,6 +14,7 @@ import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
 import QdSchemaFormSecret from './QdSchemaFormSecret.vue'
+import QdFieldDecorations from './QdFieldDecorations.vue'
 import { fieldKind, fieldsOf, pathKey, placeholderOf, suggestionsOf, type FieldKind, type JsonSchemaNode, type ValuePath } from './schemaForm'
 import { SlotOutlet, useSchemaForm } from './schemaFormContext'
 
@@ -75,6 +76,7 @@ const under = (keys: Iterable<string>, pathText: string) => {
 }
 const isChanged = (f: Field) => under(ctx.changed(), f.pathText)
 const problemsOf = (f: Field) => ctx.problems().get(f.pathText) ?? []
+const decorationsOf = (f: Field) => ctx.decorations().get(f.pathText) ?? []
 
 // Groups: open to `openDepth`, and any holding a change or a problem; then as the user leaves them
 const opened = reactive<Record<string, boolean>>({})
@@ -136,6 +138,7 @@ function removeChip(f: Field, i: number): void {
         <summary class="qd-schema-group-head">
           <span class="qd-schema-form-label">{{ f.label }}</span>
           <span v-if="f.badge" class="qd-schema-form-badge">{{ f.badge }}</span>
+          <QdFieldDecorations v-if="decorationsOf(f).length" :decorations="decorationsOf(f)" :path="f.path" />
           <span class="qd-schema-group-path">{{ f.pathText }}</span>
           <span v-if="isChanged(f)" class="qd-schema-form-changed" data-changed-mark>{{ ctx.t('modified', 'modified') }}</span>
         </summary>
@@ -156,6 +159,7 @@ function removeChip(f: Field, i: number): void {
         <div class="qd-schema-form-head">
           <label class="qd-schema-form-label" :for="ctx.id(f.path)">{{ f.label }}</label>
           <span v-if="f.badge" class="qd-schema-form-badge">{{ f.badge }}</span>
+          <QdFieldDecorations v-if="decorationsOf(f).length" :decorations="decorationsOf(f)" :path="f.path" />
           <span v-if="isChanged(f)" class="qd-schema-form-changed" data-changed-mark :title="f.kind.kind === 'secret' ? secretChange(f) || undefined : undefined">
             {{ ctx.t('modified', 'modified') }}<template v-if="f.kind.kind === 'secret' && secretChange(f)"> · {{ secretChange(f) }}</template>
           </span>

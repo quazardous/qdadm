@@ -15,6 +15,9 @@
  * Secrets (#5649, #5662): `secretMask`, `canReveal`, `revealSecret`,
  * `revealTimeout` and `onReveal` are the lib's, passed as they are; its labels
  * (a set secret's line, Replace, the text view's marker) are core.yamlEditor.secret*.
+ *
+ * Decorations (#5671): `decorations`, the lib's icons by path (a tooltip, a
+ * click), after the key in the tree and the form and in the text view's gutter.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -27,6 +30,7 @@ import {
   type YamlProblemInput,
   type YamlPath,
   type YamlSecretMaskOption,
+  type YamlDecoration,
 } from '@quazardous/vanilla-yamleditor'
 import '@quazardous/vanilla-yamleditor/styles.css'
 import { useI18n } from '../../../i18n/useI18n'
@@ -57,6 +61,8 @@ interface Props {
   revealTimeout?: number
   /** A secret was revealed: its path, never its value */
   onReveal?: (path: YamlPath) => void
+  /** Icons on entries, by path, in every view; they never touch the text */
+  decorations?: YamlDecoration[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -76,6 +82,7 @@ const props = withDefaults(defineProps<Props>(), {
   revealSecret: undefined,
   revealTimeout: undefined,
   onReveal: undefined,
+  decorations: () => [],
 })
 
 const emit = defineEmits<{
@@ -153,6 +160,7 @@ onMounted(() => {
       readOnly: props.readOnly,
       mainMenuBar: props.mainMenuBar,
       ...secretProps(),
+      decorations: props.decorations,
       labels: labels(),
       translate,
       onChange: (text, status) => {
@@ -184,6 +192,10 @@ watch(
 watch(
   () => [props.secretMask, props.canReveal, props.revealSecret, props.revealTimeout, props.onReveal] as const,
   () => editor?.updateProps(secretProps())
+)
+watch(
+  () => props.decorations,
+  (decorations) => editor?.updateProps({ decorations })
 )
 watch(locale, () => editor?.updateProps({ labels: labels() }))
 watch(

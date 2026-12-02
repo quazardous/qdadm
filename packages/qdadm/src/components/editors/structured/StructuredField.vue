@@ -38,6 +38,10 @@
  *   revealSecrets, revealAll, revealTimeout: QdSchemaForm's (see it)
  * - slots `#field-<path>` and `#field-extra-<path>`: passed to the form
  * - events: changed (paths), reveal ({ paths })
+ *
+ * Decorations (#5671): `decorations`, `[{ path, icon, text, severity, tooltip,
+ * onClick }]`, the app's icons on fields by path: after the label in the
+ * form, and in every view of the YAML face (vanilla-yamleditor's own).
  */
 import { ref, computed, watch, nextTick, useSlots } from 'vue'
 import SelectButton from 'primevue/selectbutton'
@@ -45,7 +49,7 @@ import QdMessage from '../../base/QdMessage.vue'
 import { useI18n } from '../../../i18n/useI18n'
 import { getStructuredFace, structuredFaceOptions, type StructuredFormat } from './faces'
 import QdSchemaForm from './QdSchemaForm.vue'
-import { changedPaths, maskValue, pathKey, toPath, unmaskValue, type FieldProblem, type SecretMaskOption, type ValuePath } from './schemaForm'
+import { changedPaths, maskValue, pathKey, toPath, unmaskValue, type FieldDecoration, type FieldProblem, type SecretMaskOption, type ValuePath } from './schemaForm'
 
 export type StructuredViewMode = 'structured' | 'raw'
 
@@ -70,6 +74,7 @@ interface Props {
   revealSecrets?: ((paths: ValuePath[]) => Promise<Record<string, string>>) | null
   revealAll?: boolean
   revealTimeout?: number
+  decorations?: FieldDecoration[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -93,6 +98,7 @@ const props = withDefaults(defineProps<Props>(), {
   revealSecrets: null,
   revealAll: false,
   revealTimeout: 30000,
+  decorations: () => [],
 })
 
 const emit = defineEmits<{
@@ -183,6 +189,8 @@ const secretFaceProps = computed(() =>
       }
     : {}
 )
+// The YAML face draws the decorations in its views (#5671); the JSON face has none
+const decorationFaceProps = computed(() => (props.format === 'yaml' ? { decorations: props.decorations } : {}))
 function onRawReveal(path: ValuePath): void {
   emit('reveal', { paths: [pathKey(path)] })
 }
@@ -248,7 +256,7 @@ defineExpose({ viewMode, invalid })
         :modelValue="rawModel"
         :height="rawHeight"
         :options="rawOptions"
-        v-bind="secretFaceProps"
+        v-bind="{ ...secretFaceProps, ...decorationFaceProps }"
         @update:modelValue="onRaw"
         @invalid="onInvalid"
         @reveal="onRawReveal"
@@ -268,6 +276,7 @@ defineExpose({ viewMode, invalid })
         :revealSecrets="revealSecrets ?? undefined"
         :revealAll="revealAll"
         :revealTimeout="revealTimeout"
+        :decorations="decorations"
         @update:modelValue="(v: unknown) => emit('update:modelValue', v)"
         @reveal="(payload: { paths: string[] }) => emit('reveal', payload)"
       >

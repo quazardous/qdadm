@@ -95,6 +95,8 @@ export {
   secretPaths,
   unmaskValue,
   type FieldProblem,
+  type FieldDecoration,
+  type FieldDecorationSeverity,
   type SecretMask,
   type SecretMaskFn,
   type SecretMaskOption,

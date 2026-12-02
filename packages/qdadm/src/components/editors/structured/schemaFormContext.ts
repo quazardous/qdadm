@@ -3,7 +3,7 @@
  * marks (changes, problems), the masks and the reveal state, the app's slots.
  */
 import { defineComponent, inject, provide, type InjectionKey, type PropType, type Slot, type Slots } from 'vue'
-import type { ValuePath } from './schemaForm'
+import type { FieldDecoration, ValuePath } from './schemaForm'
 
 export interface SchemaFormContext {
   root: () => unknown
@@ -17,6 +17,8 @@ export interface SchemaFormContext {
   /** The loaded value at a path (`original`), for a secret's « modified » mark */
   originalAt: (path: ValuePath) => unknown
   hasOriginal: () => boolean
+  /** The app's decorations, by path text (#5671) */
+  decorations: () => Map<string, FieldDecoration[]>
   /** A secret's mask; null: none */
   mask: (path: ValuePath, value: unknown) => string | null
   canReveal: () => boolean

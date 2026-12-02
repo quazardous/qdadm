@@ -321,6 +321,17 @@ the changed paths, from either face. `problems` (`[{ path, message }]`, the path
 `a.b[0]` or segments) shows under its field, above the form when no field has that
 path, and as a list in the raw face whose items open the field.
 
+**Decorations.** `decorations` (`[{ path, icon, text, severity, tooltip, onClick }]`)
+puts the app's icons on fields by path, such as a change waiting for review: after
+the label in the form, and in the YAML face in every view of the editor (after the
+key in its tree and form, in the text's gutter on the key's line, following it as
+the text changes). `icon` is a CSS class (`'pi pi-github'`) or `(decoration) =>
+HTMLElement`; without one, `text` (default `●`). `severity` (`info` by default,
+`warn`, `danger`, `success`, `secondary`) colours it, through `--qd-deco-<severity>`
+(else qdadm's tones). `onClick(path)` makes it a button, whose click goes no
+further. They never touch the value, `@changed` nor the undo history; a path not in
+the value is skipped. The JSON face has none.
+
 **Slots.** `#field-<path>` replaces a field (scope `{ value, path, schema, update,
 problems, changed }`), `#field-extra-<path>` adds under it. The path has dots, which
 a static `#name` reads as modifiers: name the slot through a dynamic `#[name]`.
@@ -414,6 +425,7 @@ npm install @quazardous/vanilla-yamleditor
 | `modeSwitch` | Show the view buttons (default `true`); the bar keeps its status. One offered view shows no buttons |
 | `lint` | Warn on valid YAML that is likely a typo, such as `port :: 8080` (default `true`); warnings never block a save |
 | `readOnly`, `height`, `mainMenuBar` | |
+| `decorations` | `[{ path, icon, text, severity, tooltip, onClick }]`: the app's icons on entries, after the key in the tree and the form, in the text's gutter (vanilla-yamleditor's, passed as they are) |
 | `secretMask`, `canReveal`, `revealSecret`, `revealTimeout`, `onReveal` | Secrets (`format: password` / `writeOnly`): what a set one shows, and its value seen on the app's terms (vanilla-yamleditor's options, passed as they are; `onReveal(path)` never gets the value) |
 
 `@status` gives the parsed value, the syntax errors and the problems after each change. While the text has a syntax error, the tree and form views are refused and the error shows at its line.

@@ -12,11 +12,13 @@
  * `revealSecret` and shows the value in its field (the tree) or in a bubble
  * under its line (the text), never in the text. The text hides the secrets
  * itself, so this face gets the real value (#5661).
+ *
+ * `decorations` (#5671): the app's icons by path, in every view of the editor.
  */
 import { computed, ref, watch } from 'vue'
-import { parseYaml, type JsonSchema, type YamlEditorMode, type YamlPath, type YamlSecretMaskOption } from '@quazardous/vanilla-yamleditor'
+import { parseYaml, type JsonSchema, type YamlDecoration, type YamlEditorMode, type YamlPath, type YamlSecretMaskOption } from '@quazardous/vanilla-yamleditor'
 import VanillaYamlEditor from '../yaml/VanillaYamlEditor.vue'
-import { pathKey } from './schemaForm'
+import { pathKey, toPath, type FieldDecoration } from './schemaForm'
 
 const props = withDefaults(
   defineProps<{
@@ -30,6 +32,7 @@ const props = withDefaults(
     revealSecret?: ((path: YamlPath) => Promise<string>) | null
     revealSecrets?: ((paths: YamlPath[]) => Promise<Record<string, string>>) | null
     revealTimeout?: number
+    decorations?: FieldDecoration[]
   }>(),
   {
     height: '400px',
@@ -40,6 +43,7 @@ const props = withDefaults(
     revealSecret: null,
     revealSecrets: null,
     revealTimeout: undefined,
+    decorations: () => [],
   }
 )
 
@@ -92,6 +96,9 @@ const revealOne = computed(() => {
   if (!many) return undefined
   return async (path: YamlPath) => (await many([path]))[pathKey(path)] ?? ''
 })
+
+/** The decorations as the editor takes them: their paths as segments */
+const yamlDecorations = computed<YamlDecoration[]>(() => props.decorations.map((d) => ({ ...d, path: toPath(d.path) }) as YamlDecoration))
 </script>
 
 <template>
@@ -107,6 +114,7 @@ const revealOne = computed(() => {
     :revealSecret="revealOne"
     :revealTimeout="revealTimeout"
     :onReveal="(path: YamlPath) => emit('reveal', path)"
+    :decorations="yamlDecorations"
     @update:modelValue="onText"
   />
 </template>
