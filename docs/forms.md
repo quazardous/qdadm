@@ -306,9 +306,12 @@ In the YAML face, with a `schema`, the editor gets the schema and these options,
 and offers its text and its tree (`rawOptions.modes` chooses). The editor hides
 the secrets itself: in the text, a secret's value shows as a lock and its mask,
 kept as long as it is left as is, a value typed over it underlined; in the tree,
-as in the form. A secret's eye (the text's gutter, the tree's field) reveals it
-there, one at a time (« Reveal all » is the structured face's), never into the
-text, and `@reveal` says so the same way. A face registered with
+as in the form. A secret's eye reveals it one at a time (« Reveal all » is the
+structured face's), and `@reveal` says so the same way: in the tree, in its field,
+read-only; in the text, the gutter's eye writes the value in place of its mask,
+editable. Hidden again unchanged (the eye, Escape, `revealTimeout`), the mask comes
+back and nothing changed; edited, it is a new value. Undo undoes what was typed,
+and a secret back to its value is masked again. A face registered with
 `registerStructuredFace(format, component, { masksSecrets: true })` is trusted the
 same way: it gets the real value and hides the secrets itself.
 

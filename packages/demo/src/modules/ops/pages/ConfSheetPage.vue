@@ -106,7 +106,7 @@ function reset() {
         <p class="hint">
           A form drawn from the sheet's JSON Schema. A set secret shows as its mask; the API keys show their prefix; « Replace »
           types a new one. With the right, the eye reveals one secret, or all of them, for 30 seconds. In the YAML face the
-          editor hides the secrets too: leave one as it is to keep it, the gutter's eye shows it beside its line.
+          editor hides the secrets too: leave one as it is to keep it; the gutter's eye writes it in place, editable.
         </p>
         <div class="actions">
           <label class="toggle"><Checkbox v-model="allowed" binary input-id="may-reveal" /> May reveal secrets</label>
