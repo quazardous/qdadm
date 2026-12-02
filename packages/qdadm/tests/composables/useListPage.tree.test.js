@@ -326,7 +326,8 @@ describe('ListPage draws the tree (#5639)', () => {
     const dhl = trs[1]
     expect(dhl.find('[data-tree-members]').text()).toContain('1')
     expect(dhl.find('[data-tree-badge]').text()).toBe('1')
-    expect(dhl.find('button[data-pc-section="nodetogglebutton"], .p-treetable-node-toggle-button').attributes('style') ?? '').toContain('hidden')
+    expect(dhl.find('[data-tree-toggle]').exists()).toBe(false)
+    expect(trs[0].find('[data-tree-toggle]').attributes('aria-expanded')).toBe('true')
     await dhl.find('[aria-label="Edit"]').trigger('click')
     expect(onClick).toHaveBeenCalledWith(rows[0], tree[0].children[0])
   })
@@ -341,5 +342,53 @@ describe('ListPage draws the tree (#5639)', () => {
     const rows = wrapper.findAll('[data-list-tree] tbody tr')
     expect(rows.map((r) => r.find('[data-tree-key]').attributes('data-tree-key'))).toEqual(['marketplace', 'mail', 'mail.smtp'])
     expect(rows[1].find('[data-tree-badge]').exists()).toBe(false)
+  })
+
+  it('a plain table (#5672): a toggle opens and closes a node, the rows carry their level; a sortable header cycles', async () => {
+    const tree = buildListTree(ROWS, { path: 'key' })
+    const setExpanded = vi.fn()
+    const view = { nodes: tree, expandedKeys: { mail: true }, setExpanded, expandAll: vi.fn(), collapseAll: vi.fn(), badge: null }
+    const wrapper = mount(ListPage, {
+      props: { items: ROWS, columns: [{ field: 'key', header: 'Key', sortable: true }], tree: view, paginator: false, dataKey: 'id', sortField: 'key', sortOrder: 1 },
+      global: { plugins: [PrimeVue], directives: { tooltip: {} } },
+    })
+    expect(wrapper.find('.p-treetable').exists()).toBe(false)
+    const rows = wrapper.findAll('[data-list-tree] tbody tr')
+    expect(rows.map((r) => r.attributes('aria-level'))).toEqual(['1', '1', '2'])
+    await rows[0].find('[data-tree-toggle]').trigger('click')
+    expect(setExpanded).toHaveBeenLastCalledWith({ mail: true, marketplace: true })
+    await rows[1].find('[data-tree-toggle]').trigger('click')
+    expect(setExpanded).toHaveBeenLastCalledWith({})
+    const th = wrapper.find('[data-list-tree] thead th')
+    expect(th.attributes('aria-sort')).toBe('ascending')
+    await th.trigger('click')
+    expect(wrapper.emitted('sort').at(-1)[0]).toEqual({ sortField: 'key', sortOrder: -1 })
+    await wrapper.setProps({ sortOrder: -1 })
+    await th.trigger('click')
+    expect(wrapper.emitted('sort').at(-1)[0]).toEqual({ sortField: null, sortOrder: null })
+  })
+
+  it('light rows (#5672): a node cut on its path shows its segment alone; plain cells are text; actions are plain buttons with their title', async () => {
+    const tree = buildListTree(ROWS, { path: 'key' })
+    const view = { nodes: tree, expandedKeys: { mail: true, 'mail.smtp': true }, setExpanded: vi.fn(), expandAll: vi.fn(), collapseAll: vi.fn(), badge: null }
+    const handler = vi.fn()
+    const getActions = () => [{ name: 'copy', icon: 'pi pi-copy', tooltip: 'Copy the key', ariaLabel: undefined, severity: 'secondary', isDisabled: false, handler }]
+    const wrapper = mount(ListPage, {
+      props: { items: ROWS, columns: [{ field: 'key', header: 'Key', display: { name: 'key' } }, { field: 'drift', header: 'Drift', display: { name: 'drift' } }, { field: 'note', header: 'Note', display: { name: 'note', emptyText: 'none' } }], tree: view, paginator: false, dataKey: 'id', getActions },
+      global: { plugins: [PrimeVue], directives: { tooltip: {} } },
+    })
+    const host = wrapper.findAll('[data-list-tree] tbody tr').find((r) => r.find('[data-tree-key="mail.smtp.host"]').exists())
+    const cells = host.findAll('td')
+    expect(cells[0].text()).toBe('host')
+    expect(cells[1].find('span.show-display--text').text()).toBe('true')
+    expect(cells[2].find('span.show-display--empty').text()).toBe('none')
+    expect(wrapper.findComponent({ name: 'ShowDisplay' }).exists()).toBe(false)
+    const btn = host.find('[data-action="copy"]')
+    expect(btn.element.tagName).toBe('BUTTON')
+    expect(btn.attributes('title')).toBe('Copy the key')
+    expect(btn.attributes('aria-label')).toBe('Copy the key')
+    expect(btn.classes()).toContain('p-button-secondary')
+    await btn.trigger('click')
+    expect(handler).toHaveBeenCalled()
   })
 })

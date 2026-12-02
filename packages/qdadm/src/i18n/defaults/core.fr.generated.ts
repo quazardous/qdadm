@@ -20,6 +20,9 @@ export default `core:
     # A tree's toggles (#5639)
     expandAll: Tout déplier
     collapseAll: Tout replier
+    # One node's toggle (#5672)
+    expand: Déplier
+    collapse: Replier
     members: "{count} membres"
   # The table's own column headers (#4686)
   table:

@@ -319,7 +319,98 @@
 }
 
 // ── A list as a tree (#5639) ────────────────────────────────────────────────
+// A plain table (#5672), with the look of PrimeVue's tables through its tokens
 .qd-list-tree {
+  position: relative;
+  overflow-x: auto;
+
+  .qd-list-tree-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+    color: var(--p-text-color, #334155);
+  }
+
+  thead > tr > th {
+    text-align: start;
+    font-weight: 600;
+    padding: 0.625rem 0.75rem;
+    background: var(--p-datatable-header-cell-background, var(--p-content-background, #fff));
+    color: var(--p-datatable-header-cell-color, var(--p-text-color, #334155));
+    border-bottom: 1px solid var(--p-datatable-header-cell-border-color, var(--p-content-border-color, #e2e8f0));
+    white-space: nowrap;
+  }
+
+  th.qd-tree-sortable {
+    cursor: pointer;
+    user-select: none;
+
+    &:hover { background: var(--p-content-hover-background, #f1f5f9); }
+    &:focus-visible { outline: 2px solid var(--p-primary-color, #10b981); outline-offset: -2px; }
+  }
+
+  .qd-tree-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .qd-tree-sort-icon {
+    font-size: 0.75rem;
+    color: var(--p-text-muted-color, #64748b);
+  }
+
+  th.qd-tree-sorted .qd-tree-sort-icon {
+    color: var(--p-primary-color, #10b981);
+  }
+
+  tbody > tr {
+    background: var(--p-datatable-row-background, var(--p-content-background, #fff));
+
+    &:hover { background: var(--p-content-hover-background, #f1f5f9); }
+  }
+
+  tbody > tr > td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--p-datatable-body-cell-border-color, var(--p-content-border-color, #e2e8f0));
+    vertical-align: middle;
+  }
+
+  .qd-tree-toggle,
+  .qd-tree-toggle-space {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .qd-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--p-text-muted-color, #64748b);
+    cursor: pointer;
+
+    &:hover { background: var(--p-content-hover-background, #f1f5f9); color: var(--p-text-color, #334155); }
+    &:focus-visible { outline: 2px solid var(--p-primary-color, #10b981); outline-offset: 1px; }
+
+    i { font-size: 0.75rem; }
+  }
+
+  .qd-list-tree-mask {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--p-content-background, #fff) 60%, transparent);
+    z-index: 1;
+
+    i { font-size: 2rem; color: var(--p-primary-color, #10b981); }
+  }
+
   .qd-tree-cell {
     display: inline-flex;
     align-items: center;

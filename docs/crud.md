@@ -555,7 +555,7 @@ list.addColumn('source')
   already are taken with `children: 'children'` in place of `path`.
 - **The columns** are the declared ones (`addColumn`, `generateColumns`). The
   first carries the toggle and shows the path's last segment, the whole path
-  in its tooltip. A `#column-<field>` slot draws a cell, with `{ data, value,
+  in its tooltip (a `#column-<field>` slot of the first column adds after it). A `#column-<field>` slot draws a cell, with `{ data, value,
   node }`. A tree does not draw the `#columns` slot.
 - **Every row is read**, with no paginator: a tree needs every ancestor, so
   the server cannot page it. `limit` caps the rows read (10000 by default);
@@ -577,8 +577,13 @@ list.addColumn('source')
   branches a level at a time, in order, while the rows shown stay under
   `openLimit` (100 by default; `0`, no limit). A branch that would pass it stays
   closed, with its badge, for the user to open. « Expand all » and the user's own
-  clicks open everything. Each row drawn costs (the table's cells are
-  components), so a few hundred rows open at once are slow to draw.
+  clicks open everything.
+- **The table is qdadm's**, a plain table over the open nodes with PrimeVue's
+  look (its tokens), so several hundred rows draw at once. Plain text cells are
+  drawn as text, typed ones (dates, options, severity) through `ShowDisplay`;
+  the row actions are plain buttons, their tooltip a `title`. The toggle is a
+  button (Enter, Space), the rows carry `aria-level`, a sortable header cycles
+  ascending, descending, unsorted. `tableProps` do not apply to a tree.
 - **The badge.** A collapsed node shows how many rows under it satisfy
   `badge.when`, with its `severity` and its `label` as a tooltip.
 - **No bulk selection** in a tree: give its gestures as row actions.

@@ -424,6 +424,9 @@ const columnSlots = computed(() => Object.keys(slots).filter((name) => name.star
 if (import.meta.env.DEV && props.tree && slots.columns) {
   console.warn('[qdadm] ListPage: a tree draws the declared columns (addColumn); its #columns slot is not drawn, give #column-<field> slots instead')
 }
+if (import.meta.env.DEV && props.tree && props.tableProps && Object.keys(props.tableProps).length) {
+  console.warn('[qdadm] ListPage: a tree is drawn by qdadm, not by a PrimeVue table (#5672); its tableProps are not used')
+}
 const hasBand = computed(() => !!slots['row-band'])
 const keyOf = (row: unknown): string => String((row as Record<string, unknown>)?.[props.dataKey])
 const banded = (row: unknown): boolean => hasBand.value && (!props.rowBand || !!props.rowBand(row))
@@ -693,7 +696,6 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
         :sort-order="sortOrder"
         :get-actions="getActions"
         :actions-width="actionsWidth"
-        :table-props="tableProps"
         @sort="onSort"
       >
         <template v-for="name in columnSlots" :key="name" #[name]="slotProps">
