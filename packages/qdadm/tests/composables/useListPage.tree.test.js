@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import PrimeVue from 'primevue/config'
-import { buildListTree, branchKeys, expandedFor, walkListTree } from '../../src/composables/useListPage.tree'
+import { buildListTree, branchKeys, draftListTree, expandedFor, walkListTree, withinOpenLimit } from '../../src/composables/useListPage.tree'
 import { useListPage } from '../../src/composables/useListPage'
 import ListPage from '../../src/components/lists/ListPage.vue'
 
@@ -146,6 +146,43 @@ describe('the open nodes (#5639)', () => {
     expect(Object.keys(branchKeys(tree)).sort()).toEqual(['mail', 'mail.smtp', 'marketplace', 'marketplace.amazon', 'marketplace.amazon.apps', 'marketplace.amazon.apps.admi'])
     expect(Object.keys(expandedFor(tree, (r) => r.id === 4)).sort()).toEqual(['mail', 'mail.smtp'])
   })
+
+  it('withinOpenLimit (#5670): a level at a time, in order, while the rows shown stay under the limit', () => {
+    const tree = buildListTree(ROWS, { path: 'key' })
+    const all = branchKeys(tree)
+    // Two roots shown; 0: no limit
+    expect(withinOpenLimit(tree, all, 0)).toBe(all)
+    expect(withinOpenLimit(tree, all, 2)).toEqual({})
+    // marketplace adds its children, mail its own, then deeper while it fits
+    const shown = (keys) => [...walkListTree(tree)].filter((n) => n.depth === 0 || keys[n.key.split('.').slice(0, -1).join('.')]).length
+    for (const limit of [3, 4, 5, 6, 8, 100]) {
+      const keys = withinOpenLimit(tree, all, limit)
+      expect(shown(keys)).toBeLessThanOrEqual(Math.max(limit, 2))
+      // Only a branch whose parent is open
+      for (const key of Object.keys(keys)) {
+        const parent = key.split('.').slice(0, -1).join('.')
+        if (parent) expect(keys[parent]).toBe(true)
+      }
+    }
+    expect(withinOpenLimit(tree, all, 100)).toEqual(all)
+    // Only the keys asked for
+    expect(withinOpenLimit(tree, { mail: true }, 100)).toEqual({ mail: true })
+  })
+})
+
+describe('draftListTree (#5670)', () => {
+  it('the rows cut once, pruned by each filter as buildListTree alone would', () => {
+    const drafts = draftListTree(ROWS, { path: 'key' })
+    const path = vi.fn((r) => r.key)
+    const once = draftListTree(ROWS, { path })
+    const calls = path.mock.calls.length
+    for (const q of ['smtp', 'amazon', '']) {
+      const matches = q ? (row, p) => p.includes(q) : null
+      expect(buildListTree(ROWS, { path: 'key' }, { matches, drafts })).toEqual(buildListTree(ROWS, { path: 'key' }, { matches }))
+      buildListTree(ROWS, { path }, { matches, drafts: once })
+    }
+    expect(path.mock.calls.length).toBe(calls)
+  })
 })
 
 // ── useListPage({ tree }) ───────────────────────────────────────────────────
@@ -211,16 +248,34 @@ describe('useListPage({ tree }) (#5639)', () => {
     list.searchQuery.value = 'smtp'
     await nextTick()
     await nextTick()
+    // The tree narrows once the typing rests (#5670)
+    expect(list.tree.nodes.value.map((n) => n.key)).toEqual(['marketplace', 'mail'])
+    await new Promise((r) => setTimeout(r, 350))
+    await nextTick()
     expect([...walkListTree(list.tree.nodes.value)].map((n) => n.key)).toEqual(['mail', 'mail.smtp', 'mail.smtp.host'])
     expect(list.tree.expandedKeys.value).toEqual({ mail: true, 'mail.smtp': true })
     expect(list.displayItems.value).toEqual([ROWS[3]])
     // No read again for a search
-    await new Promise((r) => setTimeout(r, 350))
     expect(mockManager.query.mock.calls.length).toBe(calls)
+    // Cleared: back at once
     list.searchQuery.value = ''
     await nextTick()
     await nextTick()
     expect(list.tree.expandedKeys.value).toEqual({ marketplace: true })
+  })
+
+  it('openLimit (#5670): a narrowing, or expandWhen, opens only what keeps the rows shown under it', async () => {
+    const list = await loaded(runList(() => useListPage({ entity: 'conf', tree: { path: 'key', openLimit: 3, expandWhen: () => true } })))
+    // Two roots; mail opens (one child), marketplace would pass the limit
+    expect(Object.keys(list.tree.expandedKeys.value).length).toBeLessThan(Object.keys(branchKeys(list.tree.nodes.value)).length)
+    list.searchQuery.value = 'a'
+    await new Promise((r) => setTimeout(r, 350))
+    await nextTick()
+    const open = list.tree.expandedKeys.value
+    expect(withinOpenLimit(list.tree.nodes.value, branchKeys(list.tree.nodes.value), 3)).toEqual(open)
+    // The user still opens it all
+    list.tree.expandAll()
+    expect(list.tree.expandedKeys.value).toEqual(branchKeys(list.tree.nodes.value))
   })
 })
 

@@ -752,6 +752,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     filterValues,
     filters,
     hasActiveFilters,
+    hasFieldFilters,
     addFilter,
     removeFilter,
     setFilterOptions,
@@ -842,6 +843,8 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
   })
 
   // ============ TREE (#5639) ============
+  /** The search the tree narrows on: the typed one once it rests, as the list reads its rows (#5670) */
+  const treeQuery = ref(searchQuery.value)
   /** A row is kept: the local filters, and the search, on its path too */
   function treeRowPasses(row: unknown, path: string): boolean {
     for (const [name, value] of Object.entries(filterValues.value)) {
@@ -849,7 +852,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
       const filterDef = filtersMap.value.get(name)
       if (typeof filterDef?.local_filter === 'function' && !filterDef.local_filter(row, value)) return false
     }
-    const query = searchQuery.value.trim().toLowerCase()
+    const query = treeQuery.value.trim().toLowerCase()
     if (!query) return true
     if (typeof searchConfig.value.local_search === 'function') return !!searchConfig.value.local_search(row, query)
     if (path.toLowerCase().includes(query)) return true
@@ -861,7 +864,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     })
   }
   const treeNarrowsLocally = computed(() => {
-    if (searchQuery.value.trim()) return true
+    if (treeQuery.value.trim()) return true
     return Object.entries(filterValues.value).some(([name, value]) => {
       if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return false
       return typeof filtersMap.value.get(name)?.local_filter === 'function'
@@ -873,7 +876,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
         items,
         dataKey: resolvedDataKey,
         matches: computed(() => (treeNarrowsLocally.value ? (row: T, path: string) => treeRowPasses(row, path) : null)),
-        narrowed: computed(() => hasActiveFilters.value),
+        narrowed: computed(() => !!treeQuery.value || hasFieldFilters.value),
         storeKey: filterSessionKey,
       })
     : null
@@ -1315,12 +1318,16 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
   watch(searchQuery, () => {
     if (skipSearchWatch) {
       skipSearchWatch = false
+      treeQuery.value = searchQuery.value
       return
     }
     if (searchTimeout) clearTimeout(searchTimeout)
+    // A tree back to all its rows at once; narrowed once the typing rests (#5670)
+    if (treeOptions && !searchQuery.value) treeQuery.value = ''
     searchTimeout = setTimeout(() => {
       // A tree searches the rows it has (#5639): nothing to read again
       if (treeOptions) {
+        treeQuery.value = searchQuery.value
         persistSessionFilters()
         writeStateToUrl()
         return

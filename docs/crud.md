@@ -542,6 +542,7 @@ const list = useListPage({
     separator: '.',                 // the default
     expandWhen: (row) => row.drift, // with nothing remembered: the branches holding such a row are open
     badge: { when: (row) => row.drift, severity: 'warn', label: '{count} drifting' },
+    openLimit: 100,                 // the most rows opened on their own (a search, expandWhen)
   },
 })
 list.addColumn('key')
@@ -564,12 +565,20 @@ list.addColumn('source')
   rows out, so their ancestors show as path nodes. A `local_filter` and the
   search run on the client, where an ancestor row that does not match stays,
   muted. The search reads the path as well as the fields (`setSearch({ fields })`,
-  else every text or number field), and reads no rows again.
+  else every text or number field), and reads no rows again. It narrows the
+  tree once the typing rests (the search's `debounce`, 300 ms), and a cleared
+  search shows the whole tree at once.
 - **The open nodes.** « Expand all » and « Collapse all » sit in the filter
   bar. What is opened is remembered in the session, per list (`sessionKey`).
   With nothing remembered, `expandWhen` opens the branches holding a row that
-  satisfies it. While the list is narrowed, every branch down to a match is
+  satisfies it. While the list is narrowed, the branches down to a match are
   open, and what was remembered comes back when it no longer is.
+- **What opens on its own stays short.** A narrowing or `expandWhen` opens the
+  branches a level at a time, in order, while the rows shown stay under
+  `openLimit` (100 by default; `0`, no limit). A branch that would pass it stays
+  closed, with its badge, for the user to open. « Expand all » and the user's own
+  clicks open everything. Each row drawn costs (the table's cells are
+  components), so a few hundred rows open at once are slow to draw.
 - **The badge.** A collapsed node shows how many rows under it satisfy
   `badge.when`, with its `severity` and its `label` as a tooltip.
 - **No bulk selection** in a tree: give its gestures as row actions.

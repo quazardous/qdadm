@@ -62,7 +62,35 @@ const sample = (key, source, secret) => {
   return key.split('.').pop().replace(/_/g, '-')
 }
 
-export const confKeys = KEYS.map(([key, source, extra = {}], i) => ({
+// Many keys (#5670), the size of a real configuration, to feel the tree's speed:
+// localStorage['qdadm-demo.confKeys.many'] = '1', then reload
+const SERVICES = ['billing', 'catalog', 'orders', 'shipping', 'returns', 'pricing', 'stock', 'search', 'reviews', 'loyalty']
+const ENVS = ['prod', 'staging', 'preprod', 'dev']
+function many() {
+  try {
+    if (localStorage.getItem('qdadm-demo.confKeys.many') !== '1') return []
+  } catch {
+    return []
+  }
+  const out = []
+  for (const svc of SERVICES) {
+    for (const env of ENVS) {
+      const at = `services.${svc}.${env}`
+      out.push([`${at}.db.host`, 'env'], [`${at}.db.port`, 'env'], [`${at}.db.user`, 'vault'])
+      out.push([`${at}.db.password`, 'vault', { secret: true, rotation: '90d', drift: env === 'staging' }])
+      out.push([`${at}.api.url`, 'yaml'], [`${at}.api.timeout`, 'yaml', { drift: env === 'dev' }])
+      out.push([`${at}.api.key`, 'vault', { secret: true, rotation: '180d' }])
+      out.push([`${at}.cache.url`, 'env'], [`${at}.cache.ttl`, 'yaml'])
+      out.push([`${at}.queue.url`, 'env'], [`${at}.queue.workers`, 'yaml'])
+      // A group: the service's mail credentials, edited together
+      out.push([`${at}.mail`, 'vault', { group: true }], [`${at}.mail.login`, 'vault'], [`${at}.mail.password`, 'vault', { secret: true, rotation: '90d' }])
+      out.push([`${at}.features.new_checkout`, 'yaml'])
+    }
+  }
+  return out
+}
+
+export const confKeys = [...KEYS, ...many()].map(([key, source, extra = {}], i) => ({
   id: i + 1,
   key,
   source,

@@ -33,6 +33,13 @@ export interface ListTreeOptions<T = unknown> {
   /** The most rows read (default 10000): a tree needs them all, so it is not paged */
   limit?: number
   /**
+   * The most rows the tree opens on its own (default 100), when a filter or a
+   * search narrows it, or `expandWhen` opens it: the branches open a level at
+   * a time, in order, while the rows shown stay under it; the user opens the
+   * rest. 0: no limit (#5670)
+   */
+  openLimit?: number
+  /**
    * Where the leaf starts: a node that satisfies it is a group, drawn as one
    * row that does not unfold; the rows under it are its members
    */
@@ -95,6 +102,13 @@ interface Draft {
   path: string
   depth: number
   children: Draft[]
+  /** Its members as a group, read once (#5670) */
+  members?: Draft[]
+}
+
+/** The tree before any filter, built once per list of rows and pruned by each filter (#5670) */
+export interface ListTreeDrafts {
+  readonly roots: unknown[]
 }
 
 /** The whole tree, before any filter */
@@ -139,21 +153,32 @@ function draftTree<T>(rows: T[], options: ListTreeOptions<T>, dataKey: string): 
   return roots
 }
 
+/** The rows' tree before any filter: build it once, then `buildListTree(…, { drafts })` per filter */
+export function draftListTree<T>(rows: T[], options: ListTreeOptions<T>, dataKey = 'id'): ListTreeDrafts {
+  return { roots: draftTree(rows, options, dataKey) }
+}
+
 /**
  * The tree of `rows`: cut on their path, or nested. With `matches`, only the
  * rows that satisfy it and their ancestors are kept, the ancestors muted.
+ * `drafts` (from `draftListTree` on the same rows) spares cutting them again.
  */
 export function buildListTree<T>(
   rows: T[],
   options: ListTreeOptions<T>,
-  { dataKey = 'id', matches = null }: { dataKey?: string; matches?: ((row: T, path: string) => boolean) | null } = {}
+  {
+    dataKey = 'id',
+    matches = null,
+    drafts = null,
+  }: { dataKey?: string; matches?: ((row: T, path: string) => boolean) | null; drafts?: ListTreeDrafts | null } = {}
 ): ListTreeNode[] {
   const isGroup = (draft: Draft): boolean => {
     if (options.groupField) return draft.hasRow && asRecord(draft.row)[options.groupField] === true
     if (!options.groupWhen) return false
     return !!options.groupWhen({ key: draft.key, path: draft.path, segment: draft.segment, depth: draft.depth, row: draft.hasRow ? (draft.row as T) : null })
   }
-  const membersOf = (draft: Draft): Draft[] => draft.children.flatMap((c) => [...(c.hasRow ? [c] : []), ...membersOf(c)])
+  const collect = (draft: Draft): Draft[] => draft.children.flatMap((c) => [...(c.hasRow ? [c] : []), ...collect(c)])
+  const membersOf = (draft: Draft): Draft[] => (draft.members ??= collect(draft))
   const pathField = typeof options.path === 'string' ? options.path : options.children ? null : 'path'
   const badgeOf = (row: unknown): boolean => !!options.badge && options.badge.when(row as T)
 
@@ -211,7 +236,8 @@ export function buildListTree<T>(
       styleClass: classes,
     }
   }
-  return draftTree(rows, options, dataKey).map(finish).filter((n): n is ListTreeNode => n !== null)
+  const roots = (drafts?.roots as Draft[] | undefined) ?? draftTree(rows, options, dataKey)
+  return roots.map(finish).filter((n): n is ListTreeNode => n !== null)
 }
 
 /** Every node, depth first */
@@ -245,6 +271,30 @@ export function expandedFor<T>(nodes: ListTreeNode[], when: (row: T) => boolean)
   }
   visit(nodes, [])
   return keys
+}
+
+/**
+ * Of the branches `keys` would open, those that keep the rows shown under
+ * `limit`: a level at a time, in order; a branch whose rows would pass it
+ * stays closed, and so do those under it (#5670). `limit` 0: all of `keys`.
+ */
+export function withinOpenLimit(nodes: ListTreeNode[], keys: Record<string, boolean>, limit: number): Record<string, boolean> {
+  if (!limit) return keys
+  const out: Record<string, boolean> = {}
+  let shown = nodes.length
+  let level = nodes
+  while (level.length) {
+    const next: ListTreeNode[] = []
+    for (const node of level) {
+      if (!keys[node.key] || !node.children.length) continue
+      if (shown + node.children.length > limit) continue
+      out[node.key] = true
+      shown += node.children.length
+      next.push(...node.children)
+    }
+    level = next
+  }
+  return out
 }
 
 /** What ListPage draws a tree from, and what it calls */
@@ -309,18 +359,22 @@ export function useListTree<T>({
   narrowed: ComputedRef<boolean>
   storeKey: string
 }): UseListTreeReturn<T> {
-  const nodes = computed(() => buildListTree(items.value, options, { dataKey, matches: matches.value }))
+  const drafts = computed(() => draftListTree(items.value, options, dataKey))
+  const nodes = computed(() => buildListTree(items.value, options, { dataKey, matches: matches.value, drafts: drafts.value }))
+  const openLimit = options.openLimit ?? 100
+  /** The branches opened on their own: all down to a match, or `expandWhen`'s, under the limit */
+  const opened = (keys: Record<string, boolean>): Record<string, boolean> => withinOpenLimit(nodes.value, keys, openLimit)
   const remembered = ref<Record<string, boolean> | null>(readStored(storeKey))
   const expandedKeys = ref<Record<string, boolean>>({})
   let loaded = false
 
   function settle(): void {
     if (narrowed.value) {
-      expandedKeys.value = branchKeys(nodes.value)
+      expandedKeys.value = opened(branchKeys(nodes.value))
       return
     }
     if (remembered.value) expandedKeys.value = { ...remembered.value }
-    else if (options.expandWhen) expandedKeys.value = expandedFor(nodes.value, options.expandWhen)
+    else if (options.expandWhen) expandedKeys.value = opened(expandedFor(nodes.value, options.expandWhen))
     else expandedKeys.value = {}
   }
 
@@ -331,7 +385,7 @@ export function useListTree<T>({
       loaded = true
       settle()
     } else if (narrowed.value) {
-      expandedKeys.value = branchKeys(nodes.value)
+      expandedKeys.value = opened(branchKeys(nodes.value))
     }
   })
   watch(narrowed, () => {

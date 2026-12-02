@@ -81,6 +81,8 @@ export interface UseListFiltersReturn {
   filterValues: Ref<Record<string, unknown>>
   filters: ComputedRef<FilterConfig[]>
   hasActiveFilters: ComputedRef<boolean>
+  /** A filter, not the search, is off its default (#5670) */
+  hasFieldFilters: ComputedRef<boolean>
   addFilter: (name: string, filterConfig: FilterOptions) => void
   removeFilter: (name: string) => void
   /** A filter's choices, from the app, at any time (#5457) */
@@ -555,13 +557,13 @@ export function useListFilters(deps: UseListFiltersDeps): UseListFiltersReturn {
    * Check if any filter is NOT at its default value (or search is active)
    * Useful to show a "clear filters" button only when needed
    */
-  const hasActiveFilters = computed(() => {
-    if (searchQuery.value) return true
+  const hasFieldFilters = computed(() => {
     for (const [name, filterDef] of filtersMap.value.entries()) {
       if (!sameValue(filterValues.value[name], defaultOf(filterDef))) return true
     }
     return false
   })
+  const hasActiveFilters = computed(() => !!searchQuery.value || hasFieldFilters.value)
 
   function initFromRegistry(): void {
     if (!autoLoadFilters) return
@@ -946,6 +948,7 @@ export function useListFilters(deps: UseListFiltersDeps): UseListFiltersReturn {
     filterValues,
     filters,
     hasActiveFilters,
+    hasFieldFilters,
     addFilter,
     removeFilter,
     setFilterOptions,
