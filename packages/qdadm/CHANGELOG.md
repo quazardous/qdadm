@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.90.0
+
+### Minor Changes
+
+- 7504ec2: `@quazardous/vanilla-yamleditor` peer is now `^0.11.0` (upgrade it with qdadm). Its new labels go through the catalogue: `core.yamlEditor.secretSet`, `secretReplace`, `secretCancel`, `secretNew`, `secretWillReplace` (a set secret's line in the tree and the form, Replace, Cancel) and `secretText` (the text view's marker and a typed secret's tooltip, an app may state its own rule there), in English and French (#5662).
+- 7e50795: The YAML face of StructuredField runs on `@quazardous/vanilla-yamleditor` 0.11. With a schema, the text gets the real value, and the editor hides the secrets itself: a lock and the mask, a value typed over one underlined, and the gutter's 👁 shows the value in a bubble, never in the text (`@reveal` with its path). `registerStructuredFace(format, component, { masksSecrets: true })` declares a face that hides secrets itself; `structuredFaceOptions(format)` reads it back (#5661).
+
 ## 2.89.0
 
 ### Minor Changes
