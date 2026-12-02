@@ -457,6 +457,11 @@ The editor and the builder show a secret masked and empty, with `secretMask`
 and `@reveal` gives the path, never the value. The diff texts are
 `core.yamlEditor.secretHidden` / `secretChanged`. In the demo: Features › Log rules.
 
+`decorations` (`[{ path, icon, text, severity, tooltip, onClick }]`, the path as
+segments) puts the app's icons on keys in every view of the editor, as
+`VanillaYamlEditor` does; a new list replaces the last, and neither the text nor
+the unsaved state moves.
+
 `builder` (`true`, or `{ handlers }`) adds a **Builder** view: the whole document built by clicking, its structure read from the loaded schema ([schema-builder.md](schema-builder.md)).
 
 `rules: { vocabulary, path?, maxDepth? }` adds a **Rules** view beside the editor, where the rules of the document are built by clicking ([rule-builder.md](rule-builder.md)); both views edit the same document, with one undo history.

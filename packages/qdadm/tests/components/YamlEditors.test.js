@@ -235,6 +235,23 @@ describe('YamlConfigEditor (#4303)', () => {
     expect(w.find('.msg').text()).toBe('Saved')
   })
 
+  it('decorations (#5673): on their key in the editor, replaced when they change; neither the text nor dirty move', async () => {
+    const onClick = vi.fn()
+    const w = mountConfig(makeAdapter(), { decorations: [{ path: ['stores', 'paris', 'min_stock'], icon: 'pi pi-github', tooltip: 'PR open (1)', onClick }] })
+    await flushPromises()
+    const deco = w.find('[data-path="stores.paris.min_stock"] .vye-deco')
+    expect(deco.exists()).toBe(true)
+    expect(deco.attributes('title')).toBe('PR open (1)')
+    await deco.trigger('click')
+    expect(onClick).toHaveBeenCalledWith(['stores', 'paris', 'min_stock'])
+    await w.setProps({ decorations: [{ path: ['stores', 'paris', 'enabled'], text: '!', severity: 'warn' }] })
+    await flushPromises()
+    expect(w.find('[data-path="stores.paris.min_stock"] .vye-deco').exists()).toBe(false)
+    expect(w.find('[data-path="stores.paris.enabled"] .vye-deco-warn').text()).toBe('!')
+    expect(w.find('.qd-yaml-config-state').text()).toBe('Up to date')
+    expect(w.emitted('update:dirty')?.some(([d]) => d)).not.toBe(true)
+  })
+
   it('the review lists the changed keys; a click goes back to the field; comments alone list none (#4412)', async () => {
     const w = mountConfig(makeAdapter())
     await flushPromises()

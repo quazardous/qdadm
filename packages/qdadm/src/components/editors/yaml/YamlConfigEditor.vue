@@ -23,10 +23,13 @@
  * `secretPaths` are masked in the review, conflict and history diffs; the
  * editor and the builder show them masked, revealed through `canReveal` /
  * `revealSecret` (`@reveal` gives the path, never the value).
+ *
+ * `decorations` (#5673): the app's icons by path, in every view of the editor
+ * (vanilla-yamleditor's, passed as they are); they change neither the text nor dirty.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import Textarea from 'primevue/textarea'
-import { maskSecrets, validate, yamlChangedPaths, type YamlSecretMaskOption, type YamlEditorMode, type YamlEditorStatus, type YamlPath, type YamlProblem } from '@quazardous/vanilla-yamleditor'
+import { maskSecrets, validate, yamlChangedPaths, type YamlDecoration, type YamlSecretMaskOption, type YamlEditorMode, type YamlEditorStatus, type YamlPath, type YamlProblem } from '@quazardous/vanilla-yamleditor'
 import QdButton from '../../base/QdButton.vue'
 import QdMessage from '../../base/QdMessage.vue'
 import SimpleDialog from '../../dialogs/SimpleDialog.vue'
@@ -73,6 +76,8 @@ interface Props {
   revealSecret?: (path: YamlPath) => Promise<string>
   /** How long a revealed secret stays shown, in ms (default 30000) */
   revealTimeout?: number
+  /** Icons on entries, by path, in every view of the editor (#5673) */
+  decorations?: YamlDecoration[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -91,6 +96,7 @@ const props = withDefaults(defineProps<Props>(), {
   canReveal: false,
   revealSecret: undefined,
   revealTimeout: undefined,
+  decorations: () => [],
 })
 
 const emit = defineEmits<{
@@ -470,6 +476,7 @@ defineExpose({
       :reveal-secret="revealSecret"
       :reveal-timeout="revealTimeout"
       :on-reveal="(path: YamlPath) => emit('reveal', path)"
+      :decorations="decorations"
       @status="onStatus"
     />
 
