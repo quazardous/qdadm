@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.90.1
+
+### Patch Changes
+
+- 2c3f799: Docs and demo for `@quazardous/vanilla-yamleditor` 0.11.3 (covered by `^0.11.0`): in StructuredField's YAML face, the text's 👁 writes a secret's value in place, editable; hidden again unchanged, the mask comes back; Undo undoes what was typed and the app hears it (#5667).
+
 ## 2.90.0
 
 ### Minor Changes
