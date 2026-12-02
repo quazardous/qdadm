@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.91.0
+
+### Minor Changes
+
+- 7d03af4: Decorations by path (#5671): `StructuredField`, `QdSchemaForm` and `VanillaYamlEditor` take `decorations` (`[{ path, icon, text, severity, tooltip, onClick }]`), the app's icons on fields: after the label in the form, and in the YAML face in every view of vanilla-yamleditor (tree, form, the text's gutter). Coloured by `--qd-deco-<severity>`, else qdadm's tones; they never touch the value. The `@quazardous/vanilla-yamleditor` peer is now `^0.12.0`. Types `FieldDecoration`, `FieldDecorationSeverity`, `YamlDecoration`.
+- d4a03c2: The tree ListPage is faster on a few hundred rows (#5670): the search narrows the tree once the typing rests (the search's `debounce`), not at each key; the rows are cut on their path once per load, and each filter only prunes them; a narrowing or `expandWhen` opens the branches a level at a time while the rows shown stay under `tree.openLimit` (100 by default, `0` no limit), the user opening the rest. `draftListTree` and `withinOpenLimit` are exported. The demo's « Config keys » shows ~650 keys with `localStorage['qdadm-demo.confKeys.many'] = '1'`.
+- e427d8f: The tree ListPage draws its own light table in place of PrimeVue's TreeTable (#5672): no component per cell, plain text cells as text, the row actions as plain buttons (their tooltip a `title`); « Expand all » on ~850 rows goes from seconds to about 0.6 s. The toggle is a button (`core.list.expand` / `collapse`), rows carry `aria-level`, sortable headers cycle ascending, descending, unsorted. A node cut on its path shows its segment only (no longer its whole value beside it). `tableProps` no longer apply to a tree (a dev warning says so).
+- 1043d8d: `YamlConfigEditor` takes `decorations` (#5673), relayed to its editor: the app's icons on keys in every view; neither the text nor the unsaved state moves.
+
 ## 2.90.1
 
 ### Patch Changes
