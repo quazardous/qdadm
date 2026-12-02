@@ -15,12 +15,26 @@ export type StructuredFormat = 'json' | 'yaml'
  * - props: `modelValue` (the value), `height`, `options` (the format's own, e.g. JSON `mode`);
  *   the YAML face with a schema also gets `schema` and the secret options, and emits `reveal(path)` (#5656)
  * - emits: `update:modelValue` with each valid value, `invalid` with true / false
+ *
+ * `masksSecrets` (#5661): the face's text hides the secrets its schema marks by
+ * itself, so StructuredField gives it the real value, not one it masked.
  */
+export interface StructuredFaceOptions {
+  masksSecrets?: boolean
+}
+
 const faces = new Map<StructuredFormat, Component>()
+const faceOptions = new Map<StructuredFormat, StructuredFaceOptions>()
 const warned = new Set<StructuredFormat>()
 
-export function registerStructuredFace(format: StructuredFormat, component: Component): void {
+export function registerStructuredFace(format: StructuredFormat, component: Component, options: StructuredFaceOptions = {}): void {
   faces.set(format, markRaw(component))
+  faceOptions.set(format, options)
+}
+
+/** The options a face was registered with */
+export function structuredFaceOptions(format: StructuredFormat): StructuredFaceOptions {
+  return faceOptions.get(format) ?? {}
 }
 
 export function getStructuredFace(format: StructuredFormat): Component | null {

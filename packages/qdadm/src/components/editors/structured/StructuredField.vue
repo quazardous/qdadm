@@ -43,7 +43,7 @@ import { ref, computed, watch, nextTick, useSlots } from 'vue'
 import SelectButton from 'primevue/selectbutton'
 import QdMessage from '../../base/QdMessage.vue'
 import { useI18n } from '../../../i18n/useI18n'
-import { getStructuredFace, type StructuredFormat } from './faces'
+import { getStructuredFace, structuredFaceOptions, type StructuredFormat } from './faces'
 import QdSchemaForm from './QdSchemaForm.vue'
 import { changedPaths, maskValue, pathKey, toPath, unmaskValue, type FieldProblem, type SecretMaskOption, type ValuePath } from './schemaForm'
 
@@ -144,9 +144,11 @@ const message = computed(
 const separateRaw = computed(() => props.rawValue !== undefined)
 // The raw face's last value: the same object back while its masked value is unchanged, so its text is not rewritten
 let lastRaw: unknown = undefined
+// The face's text hides the secrets itself (#5661): it gets the real value
+const faceMasks = computed(() => !!structuredFaceOptions(props.format).masksSecrets)
 const rawModel = computed(() => {
   if (separateRaw.value) return props.rawValue
-  if (!props.schema) return props.modelValue
+  if (!props.schema || faceMasks.value) return props.modelValue
   const masked = maskValue(props.modelValue, props.schema, props.secretMask)
   if (lastRaw !== undefined && JSON.stringify(masked) === JSON.stringify(lastRaw)) return lastRaw
   return masked
@@ -154,7 +156,7 @@ const rawModel = computed(() => {
 
 function onRaw(value: unknown): void {
   if (separateRaw.value) emit('update:rawValue', value)
-  else if (props.schema) {
+  else if (props.schema && !faceMasks.value) {
     lastRaw = value
     emit('update:modelValue', unmaskValue(value, props.modelValue, props.schema, props.secretMask))
   } else emit('update:modelValue', value)

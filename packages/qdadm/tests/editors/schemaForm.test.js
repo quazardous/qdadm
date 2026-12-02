@@ -308,6 +308,17 @@ describe('StructuredField from a schema (#5645)', () => {
     expect(w.find('[data-path="carrier.dhl.login"]').exists()).toBe(true)
   })
 
+  it('a face that hides secrets itself gets the real value, and sends it up as is (#5661)', async () => {
+    registerStructuredFace('json', RawFace, { masksSecrets: true })
+    const w = mountField({ defaultMode: 'raw' })
+    const face = w.findComponent(RawFace)
+    expect(face.props('modelValue').carrier.dhl.password).toBe('hunter2-long')
+    const edited = { ...face.props('modelValue'), carrier: { dhl: { ...VALUE.carrier.dhl, password: 'n3w' } } }
+    face.vm.$emit('update:modelValue', edited)
+    await nextTick()
+    expect(w.props('modelValue').carrier.dhl.password).toBe('n3w')
+  })
+
   it('emits the changed paths from either face', async () => {
     const w = mountField({ original: VALUE })
     await w.setProps({ modelValue: { ...VALUE, debug: true } })
@@ -339,8 +350,11 @@ describe('the YAML face with a schema (#5656)', () => {
     expect(editor.props('canReveal')).toBe(true)
     expect(editor.props('secretMask')).toBe('api')
     expect(editor.props('revealTimeout')).toBe(5000)
-    // The text is masked: no secret in it
-    expect(editor.props('modelValue')).not.toContain('hunter2')
+    // vanilla 0.10+ hides the secrets in its text itself (#5661): the text holds the value, the page never shows it
+    expect(editor.props('modelValue')).toContain('hunter2-long')
+    expect(w.html()).not.toContain('hunter2')
+    expect(w.html()).not.toContain('8f2a9c71')
+    expect(w.findAll('.vye-secret-mask').length).toBeGreaterThan(0)
     // The editor's reveal goes up as StructuredField's, the path only, and changes nothing
     expect(await editor.props('revealSecret')(['carrier', 'dhl', 'password'])).toBe('hunter2-long')
     editor.props('onReveal')(['carrier', 'dhl', 'password'])

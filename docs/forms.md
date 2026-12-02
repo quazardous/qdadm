@@ -283,7 +283,7 @@ mask in monospace, « set », its help (`x-placeholder`, else `description`) und
 it. « Replace » opens a masked, empty input (« New value (unchanged if empty) »):
 typed, it sets the value; emptied, it puts back the value it had; « Cancel »
 closes it and restores the value. An empty secret is the input itself, its help as
-placeholder. In the raw face a secret
+placeholder. In the JSON face a secret
 is its mask only: a mask left as it is keeps the secret, a key removed comes back
 (removing its whole object removes it), anything else typed there is a new secret.
 
@@ -303,10 +303,14 @@ in one call. A revealed value never enters the `v-model` nor the raw face. `@rev
 gives `{ paths }`, never the values, for the app's log. The app decides who may.
 
 In the YAML face, with a `schema`, the editor gets the schema and these options,
-and offers its text and its tree (`rawOptions.modes` chooses). The text keeps
-the masks, since the text is the value; in the tree, a secret's eye reveals it in
-its field, one at a time (« Reveal all » is the structured face's), and
-`@reveal` says so the same way.
+and offers its text and its tree (`rawOptions.modes` chooses). The editor hides
+the secrets itself: in the text, a secret's value shows as a lock and its mask,
+kept as long as it is left as is, a value typed over it underlined; in the tree,
+as in the form. A secret's eye (the text's gutter, the tree's field) reveals it
+there, one at a time (« Reveal all » is the structured face's), never into the
+text, and `@reveal` says so the same way. A face registered with
+`registerStructuredFace(format, component, { masksSecrets: true })` is trusted the
+same way: it gets the real value and hides the secrets itself.
 
 **Marks.** `original` (the value as loaded) marks each field that differs « modified »
 (a secret by its masks, `sk_live_•••••••• → sk_test_••••••••`), and `@changed` gives

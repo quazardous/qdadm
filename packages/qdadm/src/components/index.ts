@@ -83,7 +83,7 @@ export { default as JsonViewer } from './editors/JsonViewer.vue'
 // A value through a structured face or as raw JSON / YAML (#5333). Its raw
 // faces come with '@quazardous/qdadm/editors/json' and '.../editors/yaml'.
 export { default as StructuredField } from './editors/structured/StructuredField.vue'
-export { registerStructuredFace, type StructuredFormat } from './editors/structured/faces'
+export { registerStructuredFace, structuredFaceOptions, type StructuredFaceOptions, type StructuredFormat } from './editors/structured/faces'
 // A value's form drawn from its JSON Schema, secrets masked (#5645): StructuredField's face from a schema
 export { default as QdSchemaForm } from './editors/structured/QdSchemaForm.vue'
 export {
