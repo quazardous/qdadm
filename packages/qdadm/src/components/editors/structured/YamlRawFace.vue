@@ -10,9 +10,8 @@
  * With a schema (#5656): the text and the tree by default (`options.modes`
  * chooses), and the secret options passed to the editor. A secret's eye asks
  * `revealSecret` and shows the value in its field (the tree) or in a bubble
- * under its line (the text), never in the text. From vanilla-yamleditor 0.10
- * the text hides the secrets itself and this face gets the real value (#5661);
- * on 0.9 it gets the masks StructuredField wrote.
+ * under its line (the text), never in the text. The text hides the secrets
+ * itself, so this face gets the real value (#5661).
  */
 import { computed, ref, watch } from 'vue'
 import { parseYaml, type JsonSchema, type YamlEditorMode, type YamlPath, type YamlSecretMaskOption } from '@quazardous/vanilla-yamleditor'

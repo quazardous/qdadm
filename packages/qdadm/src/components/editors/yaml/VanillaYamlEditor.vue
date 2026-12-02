@@ -12,8 +12,9 @@
  * Schema titles and descriptions go through the catalogue, so they can be
  * i18n keys; the editor's own texts are core.yamlEditor.*.
  *
- * Secrets (vanilla-yamleditor 0.9, #5649): `secretMask`, `canReveal`,
- * `revealSecret`, `revealTimeout` and `onReveal` are the lib's, passed as they are.
+ * Secrets (#5649, #5662): `secretMask`, `canReveal`, `revealSecret`,
+ * `revealTimeout` and `onReveal` are the lib's, passed as they are; its labels
+ * (a set secret's line, Replace, the text view's marker) are core.yamlEditor.secret*.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -115,6 +116,12 @@ function labels() {
     secretHide: tOr('core.yamlEditor.secretHide', 'Hide'),
     secretReveal: tOr('core.yamlEditor.secretReveal', 'Show the current value'),
     secretRevealFailed: tOr('core.yamlEditor.secretRevealFailed', 'The value could not be shown'),
+    secretSet: tOr('core.yamlEditor.secretSet', 'set'),
+    secretReplace: tOr('core.yamlEditor.secretReplace', 'Replace'),
+    secretCancel: tOr('core.yamlEditor.secretCancel', 'Cancel'),
+    secretNew: tOr('core.yamlEditor.secretNew', 'New value (unchanged if empty)'),
+    secretWillReplace: tOr('core.yamlEditor.secretWillReplace', 'Will replace the current secret'),
+    secretText: tOr('core.yamlEditor.secretText', 'A secret: left as is, it is kept; select it and type to replace it'),
   }
 }
 

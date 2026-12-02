@@ -182,6 +182,27 @@ describe('VanillaYamlEditor (#4303)', () => {
     await nextTick()
     expect(quiet.find('.vye-status').text()).toBe('')
   })
+
+  it("vanilla 0.11's secret labels come from the catalogue: the set line, Replace, the text's marker (#5662)", async () => {
+    const i18n = new I18n({ defaultLocale: 'fr' })
+    await i18n.bootstrap()
+    const secretSchema = { type: 'object', properties: { password: { type: 'string', format: 'password' } } }
+    const make = (props) => {
+      const w = mount(VanillaYamlEditor, { props: { modelValue: 'password: hunter2\n', schema: secretSchema, ...props }, global: { provide: { [I18N_INJECTION_KEY]: i18n } }, attachTo: document.body })
+      mounted.push(w)
+      return w
+    }
+    const form = make({ modes: ['form'] })
+    await nextTick()
+    expect(form.find('[data-role="secret-state"]').text()).toBe('posé')
+    expect(form.find('[data-role="secret-replace"]').text()).toContain('Remplacer')
+    expect(form.html()).not.toContain('hunter2')
+
+    const text = make({ modes: ['text'] })
+    await nextTick()
+    expect(text.find('[data-role="secret-marker"]').attributes('title')).toBe(i18n.t('core.yamlEditor.secretText'))
+    expect(i18n.t('core.yamlEditor.secretText')).toContain('Un secret')
+  })
 })
 
 describe('YamlConfigEditor (#4303)', () => {

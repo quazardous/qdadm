@@ -377,6 +377,13 @@ core:
     secretHide: Cacher
     secretReveal: Montrer la valeur actuelle
     secretRevealFailed: La valeur n'a pas pu être affichée
+    secretSet: posé
+    secretReplace: Remplacer
+    secretCancel: Annuler
+    secretNew: Nouvelle valeur (inchangé si vide)
+    secretWillReplace: Remplacera le secret actuel
+    # The text view's marker and a typed secret's tooltip: an app may state its own rule
+    secretText: "Un secret : laissé tel quel, il est conservé ; sélectionnez-le et tapez pour le remplacer"
     secretHidden: "••••••"
     secretChanged: "•••••• (modifié)"
     text: Texte
