@@ -486,6 +486,10 @@ list.addAction('favorite', {
 | `disabled` | `(row) => boolean` | Render but disable |
 | `onClick` | `(row) => void` | Handler |
 
+A row action is a native button drawn with the Button's classes (text, rounded,
+icon only, its severity), with its tooltip: a long list mounts no component per
+action. A Button restyled through `pt` or unstyled mode does not reach it.
+
 This row-aware signature is what makes actions packageable into reusable
 composables — see [Reusable list behaviors](#reusable-list-behaviors-augmenting-composables).
 
