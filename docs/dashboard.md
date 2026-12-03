@@ -522,6 +522,7 @@ own.
 | `minCardWidth` | the `--qd-card-min` token | The narrowest a card gets before the grid drops a column |
 | `cardSizes` | `configureDashboards`'s, else `{ min: '1x1', max: '3x2' }` | The smallest and largest card size, `'WxH'`, at most `6x4` |
 | `editable` | `true` | Show the "Customise" button |
+| `catalogue` | `true` | Offer "Add a card" and its catalogue in edit mode. `false` leaves them out: hidden cards come back from the tray, and cards declared `hidden` are offered there |
 | `hiddenView` | `'cards'` | How the tray shows hidden cards by default: `'cards'` (whole) or `'compact'` (chips) |
 | `storage` | `configureDashboards`'s, else `localStorage` | Where the arrangement is kept (see below) |
 | `loadGrace` | `150` | Ms an async load may take before the default order shows |

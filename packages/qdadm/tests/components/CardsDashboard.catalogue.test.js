@@ -50,9 +50,9 @@ function makeRegistry() {
 }
 
 let wrapper
-function mountDashboard(registry = makeRegistry(), component = CardsDashboard) {
+function mountDashboard(registry = makeRegistry(), component = CardsDashboard, props = {}) {
   wrapper = mount(component, {
-    props: component === Zone ? { name: DASHBOARD_ZONES.WIDGETS } : {},
+    props: component === Zone ? { name: DASHBOARD_ZONES.WIDGETS } : props,
     attachTo: document.body,
     global: {
       provide: {
@@ -94,6 +94,29 @@ afterEach(() => {
 })
 
 describe('CardsDashboard: the catalogue (#5348)', () => {
+  it('catalogue: false leaves "Add a card" out; an added card stays and goes, the tray still restores (#5740)', async () => {
+    const w = mountDashboard()
+    await button(w, 'Customise').trigger('click')
+    await addSearch(w, 'fantasy')
+    await button(w, 'Done').trigger('click')
+    await flushPromises()
+    w.unmount()
+    const n = mountDashboard(makeRegistry(), CardsDashboard, { catalogue: false })
+    await button(n, 'Customise').trigger('click')
+    expect(button(n, 'Add a card')).toBeUndefined()
+    expect(n.find('.qd-cards-add').exists()).toBe(false)
+    expect(n.find('.qd-cards-catalogue').exists()).toBe(false)
+    const added = order(n).find((id) => id.startsWith('search~'))
+    expect(added).toBeTruthy()
+    await n.find('[data-card-id="stock"] [aria-label="Hide Stock"]').trigger('click')
+    expect(order(n)).not.toContain('stock')
+    await n.find('[data-hidden-card-id="stock"] .qd-cards-restore').trigger('click')
+    expect(order(n)).toContain('stock')
+    await n.find(`[data-card-id="${added}"] .qd-cards-remove`).trigger('click')
+    await flushPromises()
+    expect(order(n)).not.toContain(added)
+  })
+
   it('a repeatable block is not shown, by the dashboard nor by a classic Zone', async () => {
     const w = mountDashboard()
     expect(order(w)).toEqual(['sales', 'stock'])

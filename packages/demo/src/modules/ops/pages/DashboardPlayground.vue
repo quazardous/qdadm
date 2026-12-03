@@ -20,6 +20,8 @@ const modes = [
   { label: 'Classic', value: 'classic' },
 ]
 const mode = ref('cards')
+// Without "Add a card" (#5740): the cards come back from the hidden tray only
+const catalogue = ref(true)
 
 // A fake server: 600 ms per call, its "database" under its own localStorage prefix
 const failSaves = ref(false)
@@ -49,11 +51,14 @@ const serverStorage = {
       <QdFavoriteStar label="Dashboard" kind="board" />
       <SelectButton v-model="mode" :options="modes" option-label="label" option-value="value" :allow-empty="false" />
     </div>
+    <label v-if="mode === 'cards'" class="fail-saves">
+      <Checkbox v-model="catalogue" binary input-id="offer-catalogue" /> Offer "Add a card"
+    </label>
     <label v-if="mode === 'server'" class="fail-saves">
       <Checkbox v-model="failSaves" binary input-id="fail-saves" /> The server refuses saves
     </label>
     <!-- Sizes up to 4 × 3 here (#5513), its grid set by tokens in the style below -->
-    <CardsDashboard v-if="mode === 'cards'" zone="ops-dashboard" id="ops" :card-sizes="{ min: '1x1', max: '4x3' }" />
+    <CardsDashboard v-if="mode === 'cards'" zone="ops-dashboard" id="ops" :card-sizes="{ min: '1x1', max: '4x3' }" :catalogue="catalogue" />
     <CardsDashboard v-else-if="mode === 'server'" zone="ops-dashboard" id="ops-server" min-card-width="16rem" :storage="serverStorage" />
     <Zone v-else name="ops-dashboard" class="classic-grid" />
   </div>

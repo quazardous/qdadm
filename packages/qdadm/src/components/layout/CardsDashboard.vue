@@ -25,6 +25,8 @@
  * Since #5348: "Add a card" opens a catalogue (the hidden cards, and the
  * repeatable blocks, each added with its parameters as many times as wanted),
  * each card has the size its person picks, and cards go in named sections.
+ * `catalogue: false` (#5740) leaves "Add a card" out: the app offers its
+ * cards through the hidden tray (`BlockCard.hidden`).
  */
 import QdCardBlockScope from '../../cards/QdCardBlockScope.vue'
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch, h, defineComponent, type Component, type VNode } from 'vue'
@@ -69,6 +71,8 @@ const props = withDefaults(
     cardSizes?: CardSizeBounds | null
     /** Show the "Customise" button */
     editable?: boolean
+    /** Offer "Add a card" and its catalogue in edit mode (#5740); without it, hidden cards come back from the tray */
+    catalogue?: boolean
     /** How the edit mode's tray shows hidden cards by default: whole, or as chips; the user's toggle wins */
     hiddenView?: 'cards' | 'compact'
     /** Where the arrangement is kept (default: configureDashboards's, else localStorage) */
@@ -76,7 +80,7 @@ const props = withDefaults(
     /** Ms an async load may take before the default order shows (default 150) */
     loadGrace?: number | null
   }>(),
-  { zone: DASHBOARD_ZONES.WIDGETS, id: null, minCardWidth: null, cardSizes: null, editable: true, hiddenView: 'cards', storage: null, loadGrace: null }
+  { zone: DASHBOARD_ZONES.WIDGETS, id: null, minCardWidth: null, cardSizes: null, editable: true, catalogue: true, hiddenView: 'cards', storage: null, loadGrace: null }
 )
 
 const registry = inject<ZoneRegistry | null>('qdadmZoneRegistry', null)
@@ -353,6 +357,7 @@ function render(block: BlockConfig, props?: Record<string, unknown>): Component 
     <div v-if="editable && cards.length" class="qd-cards-toolbar">
       <template v-if="editing">
         <QdButton
+          v-if="catalogue"
           type="button"
           size="small"
           outlined
@@ -402,7 +407,7 @@ function render(block: BlockConfig, props?: Record<string, unknown>): Component 
     </div>
 
     <!-- The catalogue (#5348): the hidden cards, and the cards to add with their parameters -->
-    <section v-if="editing && catalogueOpen" id="qd-cards-catalogue" class="qd-cards-catalogue" aria-labelledby="qd-cards-catalogue-title">
+    <section v-if="catalogue && editing && catalogueOpen" id="qd-cards-catalogue" class="qd-cards-catalogue" aria-labelledby="qd-cards-catalogue-title">
       <h2 id="qd-cards-catalogue-title" tabindex="-1">{{ tOr('core.cardsDashboard.catalogue', 'Add a card') }}</h2>
       <QdLayoutCatalogue
         :templates="templates"
