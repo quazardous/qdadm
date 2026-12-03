@@ -219,6 +219,27 @@ describe('VanillaYamlEditor (#4303)', () => {
     expect(banner.find('.vye-unparsable-text').text()).toMatch(/^Le texte ne se lit pas \(1 erreur de syntaxe\) : son dernier état valide, en lecture seule\. Ligne \d+ : /)
     expect(banner.find('.vye-goto-error').text()).toBe("Aller à l'erreur")
   })
+
+  it("vanilla 0.15's remove button: after the value by default, before the key with removeButton; a required key says why, from the catalogue (#5726)", async () => {
+    const i18n = new I18n({ defaultLocale: 'fr' })
+    await i18n.bootstrap()
+    const schema = { type: 'object', required: ['name'], properties: { name: { type: 'string' }, note: { type: 'string' } } }
+    const w = mount(VanillaYamlEditor, { props: { modelValue: 'name: a\nnote: b\n', schema, mode: 'tree' }, global: { provide: { [I18N_INJECTION_KEY]: i18n } }, attachTo: document.body })
+    mounted.push(w)
+    await nextTick()
+    const order = () => {
+      const remove = w.find('.vye-remove').element
+      const key = remove.parentElement.querySelector('.vye-key')
+      return remove.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING ? 'before' : 'after'
+    }
+    // Only the optional entry has a ×
+    expect(w.findAll('.vye-remove')).toHaveLength(1)
+    expect(order()).toBe('after')
+    expect(w.find('.vye-key-required').attributes('title')).toContain('Requis : ne peut pas être supprimé')
+    await w.setProps({ removeButton: 'before' })
+    await nextTick()
+    expect(order()).toBe('before')
+  })
 })
 
 describe('YamlConfigEditor (#4303)', () => {
@@ -280,6 +301,16 @@ describe('YamlConfigEditor (#4303)', () => {
     await w.setProps({ completion: false })
     expect(editor.props('completion')).toBe(false)
     expect(update).toHaveBeenCalledWith({ suggest, completion: false })
+  })
+
+  it('removeButton (#5726): relayed to the editor, the lib default when left out', async () => {
+    const w = mountConfig(makeAdapter(), { removeButton: 'before' })
+    await flushPromises()
+    const editor = w.findComponent({ name: 'VanillaYamlEditor' })
+    expect(editor.props('removeButton')).toBe('before')
+    const update = vi.spyOn(editor.vm.editor(), 'updateProps')
+    await w.setProps({ removeButton: undefined })
+    expect(update).toHaveBeenCalledWith({ removeButton: 'after' })
   })
 
   it('the review lists the changed keys; a click goes back to the field; comments alone list none (#4412)', async () => {

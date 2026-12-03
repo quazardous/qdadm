@@ -29,6 +29,9 @@
  *
  * `suggest` and `completion` (#5682): the app's values for `x-suggest` fields,
  * in every view, and the text view's completion from the schema (on by default).
+ *
+ * `removeButton` (#5726): where the tree puts an entry's ×, `'after'` its value
+ * (default) or `'before'` its key.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import Textarea from 'primevue/textarea'
@@ -85,6 +88,8 @@ interface Props {
   suggest?: YamlSuggestFn
   /** The text view completes keys and values from the schema (default: on with a schema) */
   completion?: boolean
+  /** The tree: the remove button (×) after the entry's value (`'after'`, default) or before its key (`'before'`) */
+  removeButton?: 'after' | 'before'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -106,6 +111,7 @@ const props = withDefaults(defineProps<Props>(), {
   decorations: () => [],
   suggest: undefined,
   completion: undefined,
+  removeButton: undefined,
 })
 
 const emit = defineEmits<{
@@ -488,6 +494,7 @@ defineExpose({
       :decorations="decorations"
       :suggest="suggest"
       :completion="completion"
+      :remove-button="removeButton"
       @status="onStatus"
     />
 

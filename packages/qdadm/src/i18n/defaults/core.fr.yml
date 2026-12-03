@@ -398,6 +398,7 @@ core:
     unparsable: "Le texte ne se lit pas ({count} erreur de syntaxe) : son dernier état valide, en lecture seule | Le texte ne se lit pas ({count} erreurs de syntaxe) : son dernier état valide, en lecture seule"
     syntaxErrorAt: "Ligne {line} : {message}"
     goToError: "Aller à l'erreur"
+    requiredEntry: "Requis : ne peut pas être supprimé"
     warnings: "{count} avertissement | {count} avertissements"
     colonKey: 'La clé est « {key} » : vouliez-vous dire « {suggestion}: » ?'
     spacedKey: 'La clé « {key} » commence ou finit par une espace'

@@ -400,6 +400,7 @@ export default `core:
     unparsable: "The text does not parse ({count} syntax error): its last valid state, read only | The text does not parse ({count} syntax errors): its last valid state, read only"
     syntaxErrorAt: "Line {line}: {message}"
     goToError: "Go to the error"
+    requiredEntry: "Required: cannot be removed"
     warnings: "{count} warning | {count} warnings"
     colonKey: 'The key is "{key}": did you mean "{suggestion}:"?'
     spacedKey: 'The key "{key}" starts or ends with a space'

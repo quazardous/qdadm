@@ -22,6 +22,9 @@
  * Suggestions (#5682): `suggest`, the app's source for `x-suggest` fields, in
  * every view; `completion` (on by default with a schema) the text view's
  * completion of keys and values from the schema.
+ *
+ * Remove button (#5726): `removeButton`, where the tree puts an entry's ×:
+ * right after its value (`'after'`, the default) or before its key (`'before'`).
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -72,6 +75,8 @@ interface Props {
   suggest?: YamlSuggestFn
   /** The text view completes keys and values from the schema (default: on with a schema) */
   completion?: boolean
+  /** The tree: the remove button (×) right after the entry's value (`'after'`, default) or before its key (`'before'`) */
+  removeButton?: 'after' | 'before'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -94,6 +99,7 @@ const props = withDefaults(defineProps<Props>(), {
   decorations: () => [],
   suggest: undefined,
   completion: undefined,
+  removeButton: undefined,
 })
 
 const emit = defineEmits<{
@@ -122,6 +128,7 @@ function labels() {
     unparsable: n('unparsable', 'The text does not parse ({count} syntax error): its last valid state, read only', 'The text does not parse ({count} syntax errors): its last valid state, read only'),
     syntaxErrorAt: (line: number, message: string) => tOr('core.yamlEditor.syntaxErrorAt', 'Line {line}: {message}', { line, message }),
     goToError: tOr('core.yamlEditor.goToError', 'Go to the error'),
+    requiredEntry: tOr('core.yamlEditor.requiredEntry', 'Required: cannot be removed'),
     warnings: n('warnings', '{count} warning', '{count} warnings'),
     colonKey: (key: string, suggestion: string) => tOr('core.yamlEditor.colonKey', 'The key is "{key}": did you mean "{suggestion}:"?', { key, suggestion }),
     spacedKey: (key: string) => tOr('core.yamlEditor.spacedKey', 'The key "{key}" starts or ends with a space', { key }),
@@ -178,6 +185,7 @@ onMounted(() => {
       decorations: props.decorations,
       suggest: props.suggest,
       completion: props.completion,
+      removeButton: props.removeButton,
       labels: labels(),
       translate,
       onChange: (text, status) => {
@@ -217,6 +225,10 @@ watch(
 watch(
   () => [props.suggest, props.completion] as const,
   ([suggest, completion]) => editor?.updateProps({ suggest, completion })
+)
+watch(
+  () => props.removeButton,
+  (removeButton) => editor?.updateProps({ removeButton: removeButton ?? 'after' })
 )
 watch(locale, () => editor?.updateProps({ labels: labels() }))
 watch(

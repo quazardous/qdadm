@@ -442,6 +442,7 @@ npm install @quazardous/vanilla-yamleditor
 | `decorations` | `[{ path, icon, text, severity, tooltip, onClick }]`: the app's icons on entries, after the key in the tree and the form, in the text's gutter (vanilla-yamleditor's, passed as they are) |
 | `suggest` | `(source, { path, prefix, document }) => values`: the app's values for `x-suggest` fields, in every view (see `QdSchemaForm`'s Suggestions) |
 | `completion` | The text view completes keys (the missing ones, `required` first) and values (`enum`, `const`, suggestions) from the schema, on Ctrl+Space and while typing. Default: on with a schema; `false` turns it off |
+| `removeButton` | Where the tree puts an entry's remove button (×), visible at rest: `'after'` its value (default) or `'before'` its key. A required entry has none; its key's tooltip says why (`core.yamlEditor.requiredEntry`) |
 | `secretMask`, `canReveal`, `revealSecret`, `revealTimeout`, `onReveal` | Secrets (`format: password` / `writeOnly`): what a set one shows, and its value seen on the app's terms (vanilla-yamleditor's options, passed as they are; `onReveal(path)` never gets the value) |
 
 `@status` gives the parsed value, the syntax errors and the problems after each change. While the text has a syntax error, the view never changes by itself: the tree and the form show its last valid state, read only, under a banner with the first error and a **Go to the error** button (`core.yamlEditor.unparsable`, `syntaxErrorAt`, `goToError`); switching to them stays possible. In the text, the error shows at its line.
@@ -476,8 +477,8 @@ and `@reveal` gives the path, never the value. The diff texts are
 `decorations` (`[{ path, icon, text, severity, tooltip, onClick }]`, the path as
 segments) puts the app's icons on keys in every view of the editor, as
 `VanillaYamlEditor` does; a new list replaces the last, and neither the text nor
-the unsaved state moves. `suggest` and `completion` go to that editor, as on
-`VanillaYamlEditor`.
+the unsaved state moves. `suggest`, `completion` and `removeButton` go to that
+editor, as on `VanillaYamlEditor`.
 
 `builder` (`true`, or `{ handlers }`) adds a **Builder** view: the whole document built by clicking, its structure read from the loaded schema ([schema-builder.md](schema-builder.md)).
 
