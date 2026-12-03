@@ -68,6 +68,11 @@ export interface DomainIndicator {
    * parameters given to its functions
    */
   repeatable?: boolean
+  /**
+   * Hidden by default (#5738): not shown until a layout shows it, even with no
+   * layout; its count still feeds the nav badges
+   */
+  hidden?: boolean
   /** A repeatable indicator's parameters: a JSON Schema in the cards' subset */
   params?: CardSchema
   /** The data, as the card type takes it */

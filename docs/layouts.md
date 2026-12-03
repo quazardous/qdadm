@@ -9,7 +9,7 @@ an admin lays out a domain's bar, for example).
 ## The catalogue and the layout
 
 An **item** is `{ id, card: { title, description?, repeatable?, params?,
-required?, fixed?, pinned?, … } }`: a dashboard's block, or a domain's
+required?, fixed?, pinned?, hidden?, … } }`: a dashboard's block, or a domain's
 indicator (`domainLayoutItems(domain)`).
 
 - A `repeatable` item is not shown itself: it is added, as many times as
@@ -40,7 +40,7 @@ They return the same object when nothing changes.
 
 | Profile | |
 |---|---|
-| `DASHBOARD_PROFILE` (default) | A new item takes its default place, shown |
+| `DASHBOARD_PROFILE` (default) | A new item takes its default place, shown, unless it is `hidden` |
 | `BAR_PROFILE` | A new item waits hidden, until someone shows it; at most 8 shown |
 
 An app's own profile is a plain object: `{ newHidden?: boolean, max?: number }`.

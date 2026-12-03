@@ -34,6 +34,7 @@ export function domainLayoutItems(domain: DomainDefinition): CardDef[] {
       title: i.label ?? (typeof i.title === 'string' ? i.title : i.id),
       ...(i.description ? { description: i.description } : {}),
       ...(i.repeatable ? { repeatable: true } : {}),
+      ...(i.hidden ? { hidden: true } : {}),
       ...(i.params ? { params: i.params } : {}),
     },
   }))
@@ -59,6 +60,7 @@ function bound(def: DomainIndicator, id: string, params: Record<string, unknown>
     ...def,
     id,
     repeatable: false,
+    hidden: false,
     title: title ?? (of(def.title) as DomainIndicator['title']),
     icon: of(def.icon) as DomainIndicator['icon'],
     to: of(def.to) as DomainIndicator['to'],
@@ -73,7 +75,8 @@ function bound(def: DomainIndicator, id: string, params: Record<string, unknown>
 /**
  * The indicators a bar draws for a layout: every declared one (their counts
  * feed the nav badges, shown or not) and the added ones; and the ids shown,
- * in order. No layout (null, undefined): the declared ones, as declared.
+ * in order. No layout (null, undefined): the declared ones, as declared,
+ * but those `hidden` by default (#5738).
  */
 export function domainBarIndicators(
   domain: DomainDefinition,
@@ -81,7 +84,10 @@ export function domainBarIndicators(
   appMax?: number | null
 ): { indicators: DomainIndicator[]; shown: string[] | null } {
   const declared = (domain.indicators ?? []).filter((i) => !i.repeatable)
-  if (layout === null || layout === undefined) return { indicators: declared, shown: null }
+  if (layout === null || layout === undefined) {
+    // An indicator hidden by default (#5738) waits for a layout to show it
+    return { indicators: declared, shown: declared.some((i) => i.hidden) ? declared.filter((i) => !i.hidden).map((i) => i.id) : null }
+  }
   const items = domainLayoutItems(domain)
   const arrangement = reconcileArrangement(layout, items, BAR_PROFILE)
   const templates = new Map((domain.indicators ?? []).filter((i) => i.repeatable).map((i) => [i.id, i]))

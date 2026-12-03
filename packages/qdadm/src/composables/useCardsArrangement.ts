@@ -191,13 +191,18 @@ export function defaultArrangement(cards: CardDef[]): CardsArrangement {
   return {
     v: 2,
     order: shown.map((c) => c.id),
-    hidden: [],
+    hidden: shown.filter(startsHidden).map((c) => c.id),
     pinned: shown.filter((c) => c.card.pinned).map((c) => c.id),
     sizes: {},
     sections: [],
     sectionOf: {},
     instances: [],
   }
+}
+
+/** A card hidden by default (#5738): `hidden`, unless `required` or `fixed` */
+function startsHidden(c: CardDef): boolean {
+  return !!c.card.hidden && !c.card.required && !c.card.fixed
 }
 
 /** Fixed cards back at their default index, the others flowing around them. */
@@ -281,8 +286,9 @@ export function reconcileArrangement(saved: unknown, cards: CardDef[], profile: 
     order.splice(at, 0, c.id)
   })
 
-  // A bar's new item waits for someone to turn it on (#5526)
-  const unknownNew = profile.newHidden ? all.filter((c) => !known.has(c.id) && !instanceIds.has(c.id) && !c.card.required).map((c) => c.id) : []
+  // A bar's new item waits for someone to turn it on (#5526), and so does a
+  // new card hidden by default (#5738)
+  const unknownNew = all.filter((c) => !known.has(c.id) && !instanceIds.has(c.id) && !c.card.required && (profile.newHidden || startsHidden(c))).map((c) => c.id)
   const hidden = [...ids(data.hidden), ...unknownNew].filter((id) => !byId.get(id)!.card.required)
   // A fixed card keeps its declared pin; a new card takes its default
   const pinned = new Set(ids(data.pinned).filter((id) => !byId.get(id)!.card.fixed))

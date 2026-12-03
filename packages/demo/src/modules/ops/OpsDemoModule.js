@@ -196,7 +196,7 @@ export class OpsDemoModule extends Module {
     const BooksCard = defineAsyncComponent(() => import('./pages/BooksCard.vue'))
     ctx.block('ops-dashboard', { id: 'books-ranking', component: BooksCard, props: { kind: 'ranking' }, weight: 80, card: { title: 'Most loaned' } })
     ctx.block('ops-dashboard', { id: 'books-split', component: BooksCard, props: { kind: 'split' }, weight: 81, card: { title: 'Catalogue by genre' } })
-    ctx.block('ops-dashboard', { id: 'loans-agenda', component: BooksCard, props: { kind: 'agenda' }, weight: 82, card: { title: 'Loans coming back' } })
+    ctx.block('ops-dashboard', { id: 'loans-agenda', component: BooksCard, props: { kind: 'agenda' }, weight: 82, card: { title: 'Loans coming back', hidden: true } })
     // A card each person adds from the catalogue, once per genre (#5348): its
     // parameters are a schema, and arrive as its props
     ctx.block('ops-dashboard', {

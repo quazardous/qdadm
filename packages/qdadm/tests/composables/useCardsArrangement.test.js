@@ -48,6 +48,31 @@ describe('reconcileArrangement', () => {
     const cards = [c('a'), c('b', { fixed: true }), c('c'), c('d')]
     expect(reconcileArrangement({ v: 1, order: ['d', 'c', 'a', 'b'], hidden: [], pinned: [] }, cards).order).toEqual(['d', 'b', 'c', 'a'])
   })
+
+  // #5738: a card hidden by default
+  const HID = [c('a'), c('h', { hidden: true }), c('r', { hidden: true, required: true }), c('f', { hidden: true, fixed: true }), c('e')]
+
+  it('a hidden card starts in the tray, at its declared place; required or fixed ignore it', () => {
+    const def = defaultArrangement(HID)
+    expect(def.order).toEqual(['a', 'h', 'r', 'f', 'e'])
+    expect(def.hidden).toEqual(['h'])
+    expect(ids(groupCards(def, HID).hidden)).toEqual(['h'])
+    expect(reconcileArrangement(null, HID).hidden).toEqual(['h'])
+  })
+
+  it('a hidden card new to a saved arrangement starts hidden; once known, the arrangement decides', () => {
+    const saved = { v: 2, order: ['e', 'a', 'r', 'f'], hidden: [], pinned: [] }
+    const r = reconcileArrangement(saved, HID)
+    expect(r.hidden).toEqual(['h'])
+    // After its default neighbour, in the tray; the fixed card back at its index
+    expect(r.order).toEqual(['e', 'a', 'h', 'f', 'r'])
+    // Shown by the person, then read again: it stays shown
+    const shown = setHidden(r, HID, 'h', false)
+    expect(shown.hidden).toEqual([])
+    const again = reconcileArrangement(JSON.parse(JSON.stringify(shown)), HID)
+    expect(again.hidden).toEqual([])
+    expect(ids(groupCards(again, HID).rest)).toContain('h')
+  })
 })
 
 describe('moves', () => {

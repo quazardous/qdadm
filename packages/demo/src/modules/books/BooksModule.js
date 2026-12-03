@@ -370,6 +370,8 @@ export class BooksModule extends Module {
           id: 'readGoal',
           card: 'goal',
           title: 'Read',
+          // Hidden by default (#5738): the bar settings show it
+          hidden: true,
           icon: 'pi pi-flag',
           source: 'loans',
           value: (loans) => ({ value: loans.filter((l) => l.read).length, target: loans.length || 1 }),

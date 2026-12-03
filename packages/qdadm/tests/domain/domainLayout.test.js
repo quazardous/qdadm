@@ -86,6 +86,17 @@ describe('the bar drawn from a layout (#5526)', () => {
     expect(added.text()).toContain('7')
   })
 
+  it('an indicator hidden by default (#5738): not drawn with no layout, its count still read; a layout shows it', async () => {
+    const d = library()
+    d.indicators[1].hidden = true
+    expect(domainBarIndicators(d, null).shown).toEqual(['toCheck', 'read'])
+    expect(domainBarIndicators(d, null).indicators.map((i) => i.id)).toContain('onLoan')
+    expect(domainLayoutItems(d)[1].card.hidden).toBe(true)
+    // A layout that does not know it yet: hidden; one that shows it: drawn
+    expect(domainBarIndicators(d, { v: 2, order: ['read'] }).shown).toEqual(['read'])
+    expect(domainBarIndicators(d, { v: 2, order: ['onLoan', 'read'] }).shown).toEqual(['onLoan', 'read'])
+  })
+
   it('at most maxCards', async () => {
     const d = library({ maxCards: 1 })
     expect(domainBarIndicators(d, { v: 2, order: ['onLoan', 'read'] }).shown).toEqual(['onLoan'])

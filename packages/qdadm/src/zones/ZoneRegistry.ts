@@ -94,6 +94,12 @@ export interface BlockCard {
   title?: string
   /** Always shown: the user cannot hide it */
   required?: boolean
+  /**
+   * Hidden by default (#5738): in the hidden tray until the person shows it;
+   * once their saved arrangement knows the card, it decides. Ignored with
+   * `required` or `fixed`
+   */
+  hidden?: boolean
   /** Stays at its default place: the user cannot move it */
   fixed?: boolean
   /** Pinned at the top by default; the user can unpin it */

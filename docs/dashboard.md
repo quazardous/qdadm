@@ -295,7 +295,10 @@ createKernel({
   waits hidden until an admin shows it; at most `maxCards` are shown. Every
   declared indicator is still read, so a navigation entry's badge keeps its
   count, shown or not.
-- **No layout** (no source, or `null`): the declared indicators, as declared.
+- **`hidden: true`** on an indicator: hidden by default, until a layout shows
+  it, even with no layout; its count still feeds the nav badges.
+- **No layout** (no source, or `null`): the declared indicators, as declared,
+  but those `hidden` by default.
   A promise: the declared bar until it answers, then the layout.
 - **After a save**, `reloadDomainBar(name)` (or `useDomainBar().reload(name)`)
   reads it again; without a name, every domain's.
@@ -469,6 +472,7 @@ both pills at once, without waiting for the next refresh.
 |---|---|
 | `title` | Names the card in edit mode, the hidden tray and announcements (an i18n key works). Default: the block's `title` prop, else its id. |
 | `required` | Always shown: no hide button. |
+| `hidden` | Hidden by default: the card starts in the hidden tray, at its declared place, until the user shows it. Once their saved arrangement knows it, it decides. Ignored with `required` or `fixed`. |
 | `fixed` | Keeps its default place: no handle, no pin. The other cards flow around it. |
 | `pinned` | Pinned at the top by default; the user can unpin it. |
 | `span` | Columns the card spans, 1 to 3. On a narrow grid every card takes one column. |
@@ -741,6 +745,7 @@ On every load it is reconciled with the declared cards:
 
 - a card the app removed is dropped;
 - a new card takes its default place, after its neighbour in the default order;
+- a new card declared `hidden` starts in the hidden tray;
 - a `required` card is never hidden, a `fixed` card is back at its default place;
 - an added card whose block is gone, or whose parameters no longer fit its
   schema, is dropped (with a console warning); a size the card no longer
