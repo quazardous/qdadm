@@ -461,57 +461,60 @@ function render(block: BlockConfig, props?: Record<string, unknown>): Component 
               <i class="pi pi-arrows-alt" aria-hidden="true"></i>
             </button>
             <span class="qd-cards-title">{{ title(c) }}</span>
-            <QdCardSizePicker
-              v-if="cardSizes(c).length > 1"
-              class="qd-cards-size"
-              :model-value="currentSize(c)"
-              :allowed="cardSizes(c)"
-              :title="title(c)"
-              :cols="gridMax.w"
-              :rows="gridMax.h"
-              @update:model-value="onSize(c, $event)"
-            />
-            <select
-              v-if="arrangement.sections.length > 1 && !isPinned(c) && !c.card.fixed"
-              class="qd-cards-section"
-              :value="sectionOfCard(arrangement, c.id)"
-              :aria-label="tOr('core.cardsDashboard.section', 'Section of {title}', { title: title(c) })"
-              :title="tOr('core.cardsDashboard.section', 'Section of {title}', { title: title(c) })"
-              @change="onSection(c, ($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="sec in arrangement.sections" :key="sec.id" :value="sec.id">{{ sec.title }}</option>
-            </select>
-            <button
-              v-if="!c.card.fixed"
-              type="button"
-              class="qd-cards-action"
-              :aria-pressed="isPinned(c)"
-              :aria-label="isPinned(c) ? tOr('core.cardsDashboard.unpin', 'Unpin {title}', { title: title(c) }) : tOr('core.cardsDashboard.pin', 'Pin {title} at the top', { title: title(c) })"
-              :title="isPinned(c) ? tOr('core.cardsDashboard.unpin', 'Unpin {title}', { title: title(c) }) : tOr('core.cardsDashboard.pin', 'Pin {title} at the top', { title: title(c) })"
-              @click="togglePin(c)"
-            >
-              <i :class="isPinned(c) ? 'pi pi-thumbtack qd-cards-on' : 'pi pi-thumbtack'" aria-hidden="true"></i>
-            </button>
-            <button
-              v-if="!c.card.required"
-              type="button"
-              class="qd-cards-action"
-              :aria-label="tOr('core.cardsDashboard.hide', 'Hide {title}', { title: title(c) })"
-              :title="tOr('core.cardsDashboard.hide', 'Hide {title}', { title: title(c) })"
-              @click="hide(c)"
-            >
-              <i class="pi pi-eye-slash" aria-hidden="true"></i>
-            </button>
-            <button
-              v-if="c.block"
-              type="button"
-              class="qd-cards-action qd-cards-remove"
-              :aria-label="tOr('core.cardsDashboard.remove', 'Remove {title}', { title: title(c) })"
-              :title="tOr('core.cardsDashboard.remove', 'Remove {title}', { title: title(c) })"
-              @click="removeCard(c)"
-            >
-              <i class="pi pi-trash" aria-hidden="true"></i>
-            </button>
+            <!-- The tools go to the next line together, never one alone (#5739) -->
+            <span class="qd-cards-tools">
+              <QdCardSizePicker
+                v-if="cardSizes(c).length > 1"
+                class="qd-cards-size"
+                :model-value="currentSize(c)"
+                :allowed="cardSizes(c)"
+                :title="title(c)"
+                :cols="gridMax.w"
+                :rows="gridMax.h"
+                @update:model-value="onSize(c, $event)"
+              />
+              <select
+                v-if="arrangement.sections.length > 1 && !isPinned(c) && !c.card.fixed"
+                class="qd-cards-section"
+                :value="sectionOfCard(arrangement, c.id)"
+                :aria-label="tOr('core.cardsDashboard.section', 'Section of {title}', { title: title(c) })"
+                :title="tOr('core.cardsDashboard.section', 'Section of {title}', { title: title(c) })"
+                @change="onSection(c, ($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="sec in arrangement.sections" :key="sec.id" :value="sec.id">{{ sec.title }}</option>
+              </select>
+              <button
+                v-if="!c.card.fixed"
+                type="button"
+                class="qd-cards-action"
+                :aria-pressed="isPinned(c)"
+                :aria-label="isPinned(c) ? tOr('core.cardsDashboard.unpin', 'Unpin {title}', { title: title(c) }) : tOr('core.cardsDashboard.pin', 'Pin {title} at the top', { title: title(c) })"
+                :title="isPinned(c) ? tOr('core.cardsDashboard.unpin', 'Unpin {title}', { title: title(c) }) : tOr('core.cardsDashboard.pin', 'Pin {title} at the top', { title: title(c) })"
+                @click="togglePin(c)"
+              >
+                <i :class="isPinned(c) ? 'pi pi-thumbtack qd-cards-on' : 'pi pi-thumbtack'" aria-hidden="true"></i>
+              </button>
+              <button
+                v-if="!c.card.required"
+                type="button"
+                class="qd-cards-action"
+                :aria-label="tOr('core.cardsDashboard.hide', 'Hide {title}', { title: title(c) })"
+                :title="tOr('core.cardsDashboard.hide', 'Hide {title}', { title: title(c) })"
+                @click="hide(c)"
+              >
+                <i class="pi pi-eye-slash" aria-hidden="true"></i>
+              </button>
+              <button
+                v-if="c.block"
+                type="button"
+                class="qd-cards-action qd-cards-remove"
+                :aria-label="tOr('core.cardsDashboard.remove', 'Remove {title}', { title: title(c) })"
+                :title="tOr('core.cardsDashboard.remove', 'Remove {title}', { title: title(c) })"
+                @click="removeCard(c)"
+              >
+                <i class="pi pi-trash" aria-hidden="true"></i>
+              </button>
+            </span>
           </div>
           <QdCardBlockScope :links="c.card.links" :blocks="c.card.blocks" :size="currentSize(c)">
             <component :is="render(blockOf(c), propsOf(c))" v-bind="propsOf(c)" />

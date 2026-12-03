@@ -278,6 +278,15 @@
   min-width: 6rem;
 }
 
+// A card's tools stay together: when they do not fit beside the title, they
+// all go to the next line, from its start, never the last one alone (#5739)
+.qd-cards-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .qd-size-picker-button,
 .qd-cards-section {
   max-width: 8rem;

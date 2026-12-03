@@ -82,6 +82,16 @@ describe('CardsDashboard (#4320)', () => {
     expect(slot(w, 'news').find('[aria-pressed]').exists()).toBe(false)
   })
 
+  it('a card\'s tools are one group after the handle and the title, so they wrap together (#5739)', async () => {
+    const w = mountDashboard()
+    await button(w, 'Customise').trigger('click')
+    const bar = slot(w, 'stock').find('.qd-cards-bar')
+    expect([...bar.element.children].map((e) => e.className.split(' ')[0])).toEqual(['qd-cards-handle', 'qd-cards-title', 'qd-cards-tools'])
+    const tools = bar.find('.qd-cards-tools')
+    expect(tools.find('[aria-label="Pin Stock at the top"]').exists()).toBe(true)
+    expect(tools.find('[aria-label="Hide Stock"]').exists()).toBe(true)
+  })
+
   it('moves a card with the keyboard, keeps focus on it, announces and saves', async () => {
     const w = mountDashboard()
     await button(w, 'Customise').trigger('click')
