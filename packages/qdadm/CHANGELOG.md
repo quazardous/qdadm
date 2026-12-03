@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.95.1
+
+### Patch Changes
+
+- 76982be: ListPage: the table and its rows repaint for their own inputs only (#5753). A filter's options arriving, the filter values or the URL sync repaint the filter bar, not every row of the table. The page's slots are drawn inside the table without making its slots dynamic, the band slots are always given (their content conditional), the table's class is computed once, and the filtered rows keep the same array while they are the same rows.
+- c17660f: Row actions are native buttons drawn with the Button's classes (text, rounded, icon only, their severity), their tooltip kept (#5753): a list of 100 rows with 7 actions each no longer mounts 1,400 components for them, and a row mounts about four times faster. A Button restyled through `pt` or unstyled mode does not reach them.
+
 ## 2.95.0
 
 ### Minor Changes
