@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.95.2
+
+### Patch Changes
+
+- d4b6f58: ListPage: the filter bar repaints a filter for its own changes only (#5753). A filter keeps its object (options included) while it does not change, the plain select filter is a component of its own (QdFilterSelect: its choice templates no longer make every select repaint at each render of the page), and a filter's class, width and empty options are the same from one render to the next. A filter's options arriving, or another filter's value, leave the other selects alone.
+- d1993e3: ListPage: the page's own columns (#columns) and the row actions column are each drawn once again (#5753, a regression in 2.95.1: the actions column came twice, in the header and in every row, when an ancestor of the list had a key). The page's columns are laid in the table's slot as they are, where PrimeVue finds them, and the table still repaints for its own inputs only.
+
 ## 2.95.1
 
 ### Patch Changes
