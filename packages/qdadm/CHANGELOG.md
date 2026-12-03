@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.95.0
+
+### Minor Changes
+
+- 728cfb1: CardsDashboard `catalogue` prop (#5740), default `true`: `false` leaves "Add a card" and its catalogue out of edit mode, for an app that offers its cards through the hidden tray (`BlockCard.hidden`); cards already added stay, and can still be removed.
+- 4b9977a: Cards hidden by default (#5738): `BlockCard.hidden` puts a card in the hidden tray, at its declared place, until the person shows it; once their saved arrangement knows the card, it decides (`required` and `fixed` ignore it). `DomainIndicator.hidden` does the same for a domain bar's indicator, also when there is no layout; its count still feeds the nav badges.
+
+### Patch Changes
+
+- 792a04a: CardsDashboard edit mode (#5739): a card's tools (size, section, pin, hide, remove) are one group that goes to the next line as a whole, from its start, when it does not fit beside the title; the remove button is never left alone on a line.
+
 ## 2.94.0
 
 ### Minor Changes
