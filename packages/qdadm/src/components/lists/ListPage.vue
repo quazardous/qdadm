@@ -14,7 +14,7 @@
  * - 'select' (default): Standard dropdown
  * - 'autocomplete': Searchable dropdown with type-ahead
  */
-import { computed, ref, watch, nextTick, onMounted, onUnmounted, onUpdated, useId, useSlots, markRaw, toRaw, type PropType, type Component } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted, onUpdated, useId, useSlots, markRaw, toRaw, type PropType, type Component, type FunctionalComponent } from 'vue'
 import PageHeader from '../layout/PageHeader.vue'
 import CardsGrid from '../display/CardsGrid.vue'
 import FilterBar from './FilterBar.vue'
@@ -427,6 +427,14 @@ if (import.meta.env.DEV && props.tree && slots.columns) {
 if (import.meta.env.DEV && props.tree && props.tableProps && Object.keys(props.tableProps).length) {
   console.warn('[qdadm] ListPage: a tree is drawn by qdadm, not by a PrimeVue table (#5672); its tableProps are not used')
 }
+/**
+ * A slot of the page, drawn inside the table's own slots (#5753). A <slot>
+ * there would mark every slot of the table forwarded, and Vue takes forwarded
+ * slots for dynamic when the page gives none: the table and all its rows
+ * repainted at each render of this page (a filter's options arriving).
+ */
+const PageSlot: FunctionalComponent<{ name: string; scope?: Record<string, unknown> }> = (p) => slots[p.name]?.(p.scope ?? {})
+PageSlot.props = ['name', 'scope']
 const hasBand = computed(() => !!slots['row-band'])
 const keyOf = (row: unknown): string => String((row as Record<string, unknown>)?.[props.dataKey])
 const banded = (row: unknown): boolean => hasBand.value && (!props.rowBand || !!props.rowBand(row))
@@ -450,12 +458,19 @@ const bandAbove = computed(() => {
 })
 const NO_BAND = Symbol('no band')
 const groupOf = (row: unknown): unknown => (banded(row) ? keyOf(row) : NO_BAND)
-/** The band's cell spans every column (PrimeVue leaves one out for the group's own column) */
+/**
+ * The band's cell spans every column (PrimeVue leaves one out for the group's
+ * own column). The #groupheader slot is always given (#5753), so a page that
+ * groups its own rows in subheader mode gets no header row from it.
+ */
 const tablePt = computed(() => {
   const own = props.tableProps?.pt as Record<string, unknown> | undefined
-  if (!bandAbove.value) return own
-  return { ...own, rowGroupHeaderCell: ({ instance }: { instance: { columnsLength?: number } }) => ({ colspan: instance?.columnsLength }) }
+  if (bandAbove.value) return { ...own, rowGroupHeaderCell: ({ instance }: { instance: { columnsLength?: number } }) => ({ colspan: instance?.columnsLength }) }
+  if (tableRowGroupMode.value === 'subheader') return { ...own, rowGroupHeader: { style: { display: 'none' } } }
+  return own
 })
+/** One object while nothing changes (#5753): a new one would repaint the table and all its rows */
+const tableClass = computed(() => ({ 'datatable-row-clickable': props.hasRowTapAction, 'qd-table-banded': hasBand.value, 'qd-table-banded-above': bandAbove.value }))
 /** The page's own row groups, else one per banded row when the band is above */
 const tableRowGroupMode = computed(() => (bandAbove.value ? 'subheader' : (props.tableProps?.rowGroupMode as 'subheader' | 'rowspan' | undefined)))
 const tableGroupRowsBy = computed(() => (bandAbove.value ? (groupOf as (row: unknown) => object) : (props.tableProps?.groupRowsBy as string | string[] | undefined)))
@@ -686,7 +701,11 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
         </span>
       </FilterBar>
 
-      <!-- The rows as a tree (#5639) -->
+      <!--
+        The rows as a tree (#5639), else the table. No comment between the two
+        branches (#5753): in development it makes the table's branch a fragment
+        Vue diffs in full, the table and every row repainted at each render here.
+      -->
       <QdListTree
         v-if="tree"
         :tree="tree"
@@ -702,7 +721,6 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
           <slot :name="name" v-bind="slotProps"></slot>
         </template>
       </QdListTree>
-      <!-- Data Table -->
       <DataTable
         v-else
         :value="items"
@@ -721,7 +739,7 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
         @page="onPage"
         @sort="onSort"
         @row-click="onRowClick"
-        :class="{ 'datatable-row-clickable': hasRowTapAction, 'qd-table-banded': hasBand, 'qd-table-banded-above': bandAbove }"
+        :class="tableClass"
         stripedRows
         removableSort
         v-bind="tableProps"
@@ -732,32 +750,38 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
         :groupRowsBy="tableGroupRowsBy"
         :pt="tablePt"
       >
+        <!--
+          Both band slots are always given, their content conditional (#5753):
+          a slot given under a v-if makes Vue repaint the table on every render
+          of this page. PrimeVue draws #groupheader in subheader mode only, and
+          #expansion for the expanded rows only (none without a band below).
+        -->
         <!-- The row's band, above its cells, across every column (#5451) -->
-        <template v-if="bandAbove" #groupheader="{ data, index }">
-          <div v-if="banded(data)" :id="bandId(data)" class="qd-row-band" data-row-band @click="onBandClick(data, $event)">
-            <slot name="row-band" :data="data" :index="index"></slot>
+        <template #groupheader="{ data, index }">
+          <div v-if="bandAbove && banded(data)" :id="bandId(data)" class="qd-row-band" data-row-band @click="onBandClick(data, $event)">
+            <PageSlot name="row-band" :scope="{ data, index }" />
           </div>
         </template>
         <!-- The row's band, under its cells, across every column (#5437) -->
-        <template v-else-if="hasBand" #expansion="{ data, index }">
-          <div :id="bandId(data)" class="qd-row-band" data-row-band @click="onBandClick(data, $event)">
-            <slot name="row-band" :data="data" :index="index"></slot>
+        <template #expansion="{ data, index }">
+          <div v-if="hasBand && !bandAbove" :id="bandId(data)" class="qd-row-band" data-row-band @click="onBandClick(data, $event)">
+            <PageSlot name="row-band" :scope="{ data, index }" />
           </div>
         </template>
         <!-- The page's own columns, else the declared ones (addColumn / generateColumns, #4685) -->
-        <slot name="columns">
+        <PageSlot v-if="$slots.columns" name="columns" />
+        <template v-else>
           <Column v-for="col in declaredColumns" :key="col.field" :field="col.field" :header="col.header"
             :sortable="!!col.sortable" :style="col.style">
             <template #body="{ data }">
-              <slot :name="`column-${col.field}`" :data="data" :value="(data as Record<string, unknown>)[col.field]">
-                <template v-if="col.body">{{ col.body(data) }}</template>
-                <SeverityTag v-else-if="col.display?.severity" :entity="col.display.entity" :field="col.field"
-                  :value="((data as Record<string, unknown>)[col.field] as never)" />
-                <ShowDisplay v-else :field="((col.display ?? { name: col.field }) as never)" :value="((data as Record<string, unknown>)[col.field] as never)" />
-              </slot>
+              <PageSlot v-if="$slots[`column-${col.field}`]" :name="`column-${col.field}`" :scope="{ data, value: (data as Record<string, unknown>)[col.field] }" />
+              <template v-else-if="col.body">{{ col.body(data) }}</template>
+              <SeverityTag v-else-if="col.display?.severity" :entity="col.display.entity" :field="col.field"
+                :value="((data as Record<string, unknown>)[col.field] as never)" />
+              <ShowDisplay v-else :field="((col.display ?? { name: col.field }) as never)" :value="((data as Record<string, unknown>)[col.field] as never)" />
             </template>
           </Column>
-        </slot>
+        </template>
 
         <!-- Actions column -->
         <Column v-if="getActions" :header="tOr('core.table.actions', 'Actions')" :style="{ width: actionsWidth }">

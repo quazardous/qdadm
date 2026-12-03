@@ -820,7 +820,17 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
   // ============ CACHE MODE ============
   const fromCache = ref(false)
 
+  // The same rows keep the same array (#5753): a filter's options arriving
+  // re-reads the filters, and a new array would repaint every row of the table
+  let lastFiltered: T[] = []
+  const sameRows = (a: T[], b: T[]): boolean => a.length === b.length && a.every((row, i) => row === b[i])
   const filteredItems = computed(() => {
+    const result = narrowItems()
+    if (sameRows(result, lastFiltered)) return lastFiltered
+    lastFiltered = result
+    return result
+  })
+  function narrowItems(): T[] {
     let result = [...items.value]
     // A tree narrows on the client, its ancestors kept (#5639)
     if (treeOptions) return result
@@ -840,7 +850,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     }
 
     return result
-  })
+  }
 
   // ============ TREE (#5639) ============
   /** The search the tree narrows on: the typed one once it rests, as the list reads its rows (#5670) */
