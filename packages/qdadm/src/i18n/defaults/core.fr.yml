@@ -395,6 +395,9 @@ core:
     modes: Vue
     syntaxBlocked: "Corrigez les erreurs de syntaxe avant de passer à l'arbre ou au formulaire"
     syntaxErrors: "{count} erreur de syntaxe | {count} erreurs de syntaxe"
+    unparsable: "Le texte ne se lit pas ({count} erreur de syntaxe) : son dernier état valide, en lecture seule | Le texte ne se lit pas ({count} erreurs de syntaxe) : son dernier état valide, en lecture seule"
+    syntaxErrorAt: "Ligne {line} : {message}"
+    goToError: "Aller à l'erreur"
     warnings: "{count} avertissement | {count} avertissements"
     colonKey: 'La clé est « {key} » : vouliez-vous dire « {suggestion}: » ?'
     spacedKey: 'La clé « {key} » commence ou finit par une espace'

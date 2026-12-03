@@ -118,6 +118,10 @@ function labels() {
     modes: tOr('core.yamlEditor.modes', 'View'),
     syntaxBlocked: tOr('core.yamlEditor.syntaxBlocked', 'Fix the syntax errors before switching to the tree or the form'),
     syntaxErrors: n('syntaxErrors', '{count} syntax error', '{count} syntax errors'),
+    // The tree and the form while the text does not parse: a banner and its button
+    unparsable: n('unparsable', 'The text does not parse ({count} syntax error): its last valid state, read only', 'The text does not parse ({count} syntax errors): its last valid state, read only'),
+    syntaxErrorAt: (line: number, message: string) => tOr('core.yamlEditor.syntaxErrorAt', 'Line {line}: {message}', { line, message }),
+    goToError: tOr('core.yamlEditor.goToError', 'Go to the error'),
     warnings: n('warnings', '{count} warning', '{count} warnings'),
     colonKey: (key: string, suggestion: string) => tOr('core.yamlEditor.colonKey', 'The key is "{key}": did you mean "{suggestion}:"?', { key, suggestion }),
     spacedKey: (key: string) => tOr('core.yamlEditor.spacedKey', 'The key "{key}" starts or ends with a space', { key }),

@@ -122,7 +122,7 @@ describe('VanillaYamlEditor (#4303)', () => {
     expect(none.findAll('.vye-tab').filter((t) => !t.element.hidden && t.element.style.display !== 'none' && !t.element.closest('[hidden]'))).toHaveLength(0)
   })
 
-  it('a text that stops parsing shows the text view, even outside modes, and v-model:mode follows (#4414)', async () => {
+  it('a text that stops parsing keeps the view; Go to the error shows the text, even outside modes, and v-model:mode follows (#4414, #5709)', async () => {
     const modes = []
     const w = mount(VanillaYamlEditor, {
       props: { modelValue: YAML, schema: SCHEMA, modes: ['form'], 'onUpdate:mode': (m) => modes.push(m) },
@@ -131,9 +131,10 @@ describe('VanillaYamlEditor (#4303)', () => {
     mounted.push(w)
     await nextTick()
     await w.setProps({ modelValue: 'stores: [unclosed\n' })
+    expect(modes).toEqual([])
+    expect(w.find('.vye-unparsable').element.hidden).toBe(false)
+    await w.find('.vye-goto-error').trigger('click')
     expect(modes.at(-1)).toBe('text')
-    await w.setProps({ modelValue: YAML })
-    expect(modes.at(-1)).toBe('form')
   })
 
   it('value labels and deprecated keys from 0.4: titles go through the catalogue (#4398)', async () => {
@@ -202,6 +203,21 @@ describe('VanillaYamlEditor (#4303)', () => {
     await nextTick()
     expect(text.find('[data-role="secret-marker"]').attributes('title')).toBe(i18n.t('core.yamlEditor.secretText'))
     expect(i18n.t('core.yamlEditor.secretText')).toContain('Un secret')
+  })
+
+  it("vanilla 0.14's banner on a text that does not parse: the tree stays, its labels from the catalogue (#5709)", async () => {
+    const i18n = new I18n({ defaultLocale: 'fr' })
+    await i18n.bootstrap()
+    const w = mount(VanillaYamlEditor, { props: { modelValue: 'name: a\n', mode: 'tree' }, global: { provide: { [I18N_INJECTION_KEY]: i18n } }, attachTo: document.body })
+    mounted.push(w)
+    await nextTick()
+    await w.setProps({ modelValue: 'name: [a\n' })
+    await nextTick()
+    expect(w.emitted('update:mode')).toBeUndefined()
+    const banner = w.find('.vye-unparsable')
+    expect(banner.exists()).toBe(true)
+    expect(banner.find('.vye-unparsable-text').text()).toMatch(/^Le texte ne se lit pas \(1 erreur de syntaxe\) : son dernier état valide, en lecture seule\. Ligne \d+ : /)
+    expect(banner.find('.vye-goto-error').text()).toBe("Aller à l'erreur")
   })
 })
 

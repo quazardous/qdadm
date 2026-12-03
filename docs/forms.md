@@ -435,7 +435,7 @@ npm install @quazardous/vanilla-yamleditor
 | `validator` | `(value) => [{ path, message }]`, for extra checks |
 | `problems` | Problems found elsewhere (a server check), shown on their line and field; `path` is an array or `a.b[0]` |
 | `mode` / `v-model:mode` | `text`, `tree` or `form`. Default: `form` with a schema, `tree` without, `text` while the text does not parse |
-| `modes` | The views offered, in the order of their buttons, e.g. `['form', 'text']` (default all three). A text that stops parsing still shows the text view, and `v-model:mode` follows; the editor comes back to an offered view once it parses |
+| `modes` | The views offered, in the order of their buttons, e.g. `['form', 'text']` (default all three). The banner's **Go to the error** shows the text view even when it is not offered, and `v-model:mode` follows |
 | `modeSwitch` | Show the view buttons (default `true`); the bar keeps its status. One offered view shows no buttons |
 | `lint` | Warn on valid YAML that is likely a typo, such as `port :: 8080` (default `true`); warnings never block a save |
 | `readOnly`, `height`, `mainMenuBar` | |
@@ -444,7 +444,7 @@ npm install @quazardous/vanilla-yamleditor
 | `completion` | The text view completes keys (the missing ones, `required` first) and values (`enum`, `const`, suggestions) from the schema, on Ctrl+Space and while typing. Default: on with a schema; `false` turns it off |
 | `secretMask`, `canReveal`, `revealSecret`, `revealTimeout`, `onReveal` | Secrets (`format: password` / `writeOnly`): what a set one shows, and its value seen on the app's terms (vanilla-yamleditor's options, passed as they are; `onReveal(path)` never gets the value) |
 
-`@status` gives the parsed value, the syntax errors and the problems after each change. While the text has a syntax error, the tree and form views are refused and the error shows at its line.
+`@status` gives the parsed value, the syntax errors and the problems after each change. While the text has a syntax error, the view never changes by itself: the tree and the form show its last valid state, read only, under a banner with the first error and a **Go to the error** button (`core.yamlEditor.unparsable`, `syntaxErrorAt`, `goToError`); switching to them stays possible. In the text, the error shows at its line.
 
 Schema titles and descriptions go through the catalogue, so they can be i18n keys. The editor's own texts are `core.yamlEditor.*`.
 
