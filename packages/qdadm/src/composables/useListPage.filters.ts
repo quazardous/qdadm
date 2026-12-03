@@ -527,11 +527,20 @@ export function useListFilters(deps: UseListFiltersDeps): UseListFiltersReturn {
 
   /**
    * `searchEndpoint` (#5576): a search asking the entity's storage,
-   * `GET <endpoint>?q=…&limit=…`, its answer read as `optionsEndpoint`'s
+   * `GET <endpoint>?q=…&limit=…`, its answer read as `optionsEndpoint`'s.
+   * One per declared filter (#5753): a new search each time made it a new filter.
    */
+  const searchFor = new WeakMap<FilterConfig, FilterConfig>()
   function withSearch(filter: FilterConfig): FilterConfig {
     if (typeof filter.searchOptions === 'function' || !filter.searchEndpoint || !manager?.request) return filter
-    const endpoint = filter.searchEndpoint
+    const known = searchFor.get(filter)
+    if (known) return known
+    const made = makeSearch(filter)
+    searchFor.set(filter, made)
+    return made
+  }
+  function makeSearch(filter: FilterConfig): FilterConfig {
+    const endpoint = filter.searchEndpoint!
     return {
       ...filter,
       searchOptions: async (q: string, { limit }: { limit: number }) => {

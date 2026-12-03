@@ -29,11 +29,11 @@ import { useFavoritesLook } from '../../favorites/look'
 import SeverityTag from '../SeverityTag.vue'
 import { useI18n } from '../../i18n/useI18n'
 import ShowDisplay from '../show/ShowDisplay.vue'
-import Select from 'primevue/select'
 import AutoComplete from 'primevue/autocomplete'
 import SplitButton from 'primevue/splitbutton'
 import QdMultiFilter from './filters/QdMultiFilter.vue'
 import QdSearchFilter from './filters/QdSearchFilter.vue'
+import QdFilterSelect from './filters/QdFilterSelect.vue'
 import { searches } from './filters/remoteChoices'
 import { shapeFilterValue } from './filters/contract'
 import { isMultiple } from '../../composables/useListPage.filters'
@@ -299,29 +299,22 @@ function onSearchChange(value: string): void {
   emit('update:searchQuery', value)
 }
 
-function onFilterChange(_name: string): void {
+/** The plain select's value (#5753: drawn by QdFilterSelect) */
+function onSelectChange(name: string, value: unknown): void {
+  localFilterValues.value[name] = value
   emit('update:filterValues', { ...localFilterValues.value })
 }
 
-// ── The plain select's choices (#5578): their label and icon ────────────────
-function choiceLabel(filter: FilterConfig, option: unknown): string {
-  if (option === null || option === undefined) return ''
-  if (typeof option !== 'object') return String(option)
-  const o = option as Record<string, unknown>
-  return String(o[filter.optionLabel || 'label'] ?? o.label ?? '')
-}
-/** The chosen one's choice, for the field; none when nothing is chosen */
-function chosenChoice(filter: FilterConfig, value: unknown): (FilterOption & { icon?: string }) | null {
-  if (value === null || value === undefined || value === '') return null
-  const key = filter.optionValue || 'value'
-  for (const o of filter.options ?? []) {
-    if (o === null || o === undefined) continue
-    if (typeof o !== 'object') {
-      if (String(o) === String(value)) return { label: String(o) } as FilterOption & { icon?: string }
-    } else if (String((o as Record<string, unknown>)[key]) === String(value)) return o as FilterOption & { icon?: string }
-  }
-  // Not among them: the value itself, as the select showed it
-  return { label: String(value) } as FilterOption & { icon?: string }
+/** The same objects from one render to the next (#5753): a new one repaints the filter */
+const NO_OPTIONS: never[] = []
+const widthStyles = new Map<string, { minWidth: string }>()
+function filterStyle(filter: FilterConfig): { minWidth: string } {
+  const w = String(filter.width || '160px')
+  const known = widthStyles.get(w)
+  if (known) return known
+  const st = { minWidth: w }
+  widthStyles.set(w, st)
+  return st
 }
 
 // ── Filters drawn under the filter contract (#5467) ──────────────────────────
@@ -339,7 +332,7 @@ function contractComponent(filter: FilterConfig): Component | null {
 /** Its value, as the contract gives it: never undefined, `[]` for none when several */
 function contractValue(filter: FilterConfig): unknown {
   const v = localFilterValues.value[filter.name]
-  if (isMultiple(filter)) return Array.isArray(v) ? v : v === null || v === undefined || v === '' ? [] : [v]
+  if (isMultiple(filter)) return Array.isArray(v) ? v : v === null || v === undefined || v === '' ? NO_OPTIONS : [v]
   return v ?? null
 }
 /** A value given back: to the declared shape (said once in development), then the list's */
@@ -505,21 +498,17 @@ onMounted(() => void nextTick(linkBands))
 onUpdated(() => void nextTick(linkBands))
 
 /**
- * Get filter CSS class based on value and default state
+ * Get filter CSS class based on value and default state, a string (#5753: an
+ * object, new at each render, repainted the filter)
  * - No value (null/empty): no class
  * - Value = default: 'filter-default' (blue/info)
  * - Value ≠ default: 'filter-modified' (orange/warning)
  */
-function getFilterClass(filter: FilterConfig): Record<string, boolean> {
+function getFilterClass(filter: FilterConfig): string {
   const value = localFilterValues.value[filter.name]
   const hasValue = value != null && value !== ''
-  if (!hasValue) return {}
-
-  const isDefault = props.isFilterAtDefault(filter.name)
-  return {
-    'filter-default': isDefault,
-    'filter-modified': !isDefault
-  }
+  if (!hasValue) return ''
+  return props.isFilterAtDefault(filter.name) ? 'filter-default' : 'filter-modified'
 }
 </script>
 
@@ -595,7 +584,7 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
             v-if="contractComponent(filter)"
             :model-value="contractValue(filter)"
             :filter="filter"
-            :options="filter.options ?? []"
+            :options="filter.options ?? NO_OPTIONS"
             :loading="!!filter._optionsLoading"
             :at-default="isFilterAtDefault(filter.name)"
             :data-filter="filter.name"
@@ -605,7 +594,7 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
           <AutoComplete
             v-else-if="filter.type === 'autocomplete'"
             v-model="autocompleteSelected[filter.name]"
-            :suggestions="autocompleteSuggestions[filter.name] || []"
+            :suggestions="autocompleteSuggestions[filter.name] || NO_OPTIONS"
             @complete="onAutocompleteSearch($event, filter)"
             @item-select="onAutocompleteSelect($event, filter)"
             @clear="onAutocompleteClear(filter)"
@@ -613,37 +602,18 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
             :placeholder="filter.placeholder"
             :dropdown="true"
             :minLength="0"
-            :style="{ minWidth: filter.width || '160px' }"
+            :style="filterStyle(filter)"
             :class="getFilterClass(filter)"
             :inputClass="'filter-autocomplete-input'"
           />
-          <!-- Standard select filter -->
-          <Select
+          <!-- Standard select filter: a component of its own, repainted for its own filter only (#5753) -->
+          <QdFilterSelect
             v-else
-            v-model="localFilterValues[filter.name]"
-            @update:modelValue="onFilterChange(filter.name)"
-            :options="filter.options"
-            :optionLabel="filter.optionLabel || 'label'"
-            :optionValue="filter.optionValue || 'value'"
-            :placeholder="filter.placeholder"
-            :style="{ minWidth: filter.width || '160px' }"
-            :class="getFilterClass(filter)"
-          >
-            <!-- A choice's icon (#5578), in the list and in the field -->
-            <template #option="{ option }">
-              <span class="qd-multi-filter-option">
-                <i v-if="option?.icon" :class="option.icon" class="qd-filter-icon" aria-hidden="true"></i>
-                <span>{{ choiceLabel(filter, option) }}</span>
-              </span>
-            </template>
-            <template #value="{ value, placeholder }">
-              <span v-if="chosenChoice(filter, value)" class="qd-multi-filter-option">
-                <i v-if="chosenChoice(filter, value)!.icon" :class="chosenChoice(filter, value)!.icon" class="qd-filter-icon" aria-hidden="true"></i>
-                <span>{{ choiceLabel(filter, chosenChoice(filter, value)) }}</span>
-              </span>
-              <span v-else>{{ placeholder }}</span>
-            </template>
-          </Select>
+            :filter="filter"
+            :model-value="localFilterValues[filter.name]"
+            :state-class="getFilterClass(filter)"
+            @update:model-value="onSelectChange(filter.name, $event)"
+          />
         </template>
         <slot name="filters" ></slot>
         <!-- Clear and the bookmark stay together, inside the bar, at the end of its last line (#5432) -->

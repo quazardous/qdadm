@@ -1651,6 +1651,38 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
 
   // ============ LIST PAGE PROPS ============
 
+  // The same filter, the same object (#5753): the props are rebuilt whenever
+  // anything on the list moves (a filter's options arriving, the rows, the
+  // page), and a new object for every filter repainted every select of the bar
+  const shownFilters = new Map<string, FilterConfig>()
+  let lastShownFilters: FilterConfig[] = []
+  const sameOption = (a: unknown, b: unknown): boolean => {
+    if (a === b) return true
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+    const ka = Object.keys(a as object)
+    const rb = b as Record<string, unknown>
+    return ka.length === Object.keys(rb).length && ka.every((k) => (a as Record<string, unknown>)[k] === rb[k])
+  }
+  const sameValue = (a: unknown, b: unknown): boolean =>
+    a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((o, i) => sameOption(o, b[i])))
+  function sameFilter(a: FilterConfig, b: FilterConfig): boolean {
+    const ra = a as unknown as Record<string, unknown>
+    const rb = b as unknown as Record<string, unknown>
+    const keys = Object.keys(ra)
+    return keys.length === Object.keys(rb).length && keys.every((k) => sameValue(ra[k], rb[k]))
+  }
+  function stableFilters(next: FilterConfig[]): FilterConfig[] {
+    const out = next.map((f) => {
+      const prev = shownFilters.get(f.name)
+      if (prev && sameFilter(prev, f)) return prev
+      shownFilters.set(f.name, f)
+      return f
+    })
+    if (out.length === lastShownFilters.length && out.every((f, i) => f === lastShownFilters[i])) return lastShownFilters
+    lastShownFilters = out
+    return out
+  }
+
   const listProps = computed<ListPageProps>(() => ({
     title: manager.labelPlural,
     entity,
@@ -1684,7 +1716,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     searchPlaceholder: searchConfig.value.placeholder || tOr('core.placeholders.search', 'Search...'),
     // Static options translate as the field's do (#4686); the automatic
     // placeholder and "All …" follow the locale (#4692)
-    filters: filters.value.map((f) => {
+    filters: stableFilters(filters.value.map((f) => {
       const auto = f as typeof f & { _autoPlaceholder?: boolean }
       const label = auto._autoPlaceholder ? filterFieldLabel(f.name) : null
       const options = Array.isArray(f.options)
@@ -1693,7 +1725,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
           )
         : f.options
       return { ...f, ...(label ? { placeholder: label } : {}), options: options as typeof f.options }
-    }),
+    })),
     filterValues: filterValues.value,
     isFilterAtDefault,
     getActions,
