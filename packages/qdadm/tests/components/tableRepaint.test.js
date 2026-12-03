@@ -11,6 +11,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
+import Column from 'primevue/column'
 import ListPage from '../../src/components/lists/ListPage.vue'
 
 window.matchMedia = window.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
@@ -36,12 +37,13 @@ const filters = (options) => [{ name: 'type', placeholder: 'Type', options }]
  */
 function mountList(props = {}, band = false) {
   const getActions = vi.fn(() => [{ name: 'edit', icon: 'pi pi-pencil', tooltip: 'Edit', severity: 'info', handler: () => {} }])
+  const own = band === 'columns' ? `<template #columns><Column field="title" header="Title" /><Column field="type" header="Type" /></template>` : ''
   const Page = {
-    components: { ListPage },
+    components: { ListPage, Column },
     props: ['list'],
-    template: band
+    template: band === true
       ? `<ListPage v-bind="list"><template #row-band="{ data }"><span class="band-text">{{ data.type }}</span></template></ListPage>`
-      : `<ListPage v-bind="list" />`,
+      : `<ListPage v-bind="list">${own}</ListPage>`,
   }
   const list = { items: ITEMS, columns, dataKey: 'id', getActions, filters: filters([]), filterValues: { type: null }, ...props }
   const w = mount(Page, {
@@ -60,6 +62,7 @@ describe('the table repaints for its own inputs only (#5753)', () => {
     ['no band', {}, false],
     ['a band below', { rowBand: (r) => r.type !== 'plain' }, true],
     ['a band above', { rowBand: (r) => r.type !== 'plain', rowBandPosition: 'above' }, true],
+    ["the page's own #columns", {}, 'columns'],
   ]) {
     it(`${name}: a filter's options arriving leaves the rows alone; new rows draw them`, async () => {
       const { w, getActions, set } = mountList(props, band)

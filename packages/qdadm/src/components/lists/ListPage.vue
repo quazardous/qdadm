@@ -14,7 +14,7 @@
  * - 'select' (default): Standard dropdown
  * - 'autocomplete': Searchable dropdown with type-ahead
  */
-import { computed, ref, watch, nextTick, onMounted, onUnmounted, onUpdated, useId, useSlots, markRaw, toRaw, type PropType, type Component, type FunctionalComponent } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted, onUpdated, useId, useSlots, markRaw, toRaw, type PropType, type Component, type FunctionalComponent, type VNode } from 'vue'
 import PageHeader from '../layout/PageHeader.vue'
 import CardsGrid from '../display/CardsGrid.vue'
 import FilterBar from './FilterBar.vue'
@@ -435,6 +435,8 @@ if (import.meta.env.DEV && props.tree && props.tableProps && Object.keys(props.t
  */
 const PageSlot: FunctionalComponent<{ name: string; scope?: Record<string, unknown> }> = (p) => slots[p.name]?.(p.scope ?? {})
 PageSlot.props = ['name', 'scope']
+/** The page's #columns, as vnodes laid in the table's own slot */
+const pageColumns = (): VNode[] => slots.columns?.() ?? []
 const hasBand = computed(() => !!slots['row-band'])
 const keyOf = (row: unknown): string => String((row as Record<string, unknown>)?.[props.dataKey])
 const banded = (row: unknown): boolean => hasBand.value && (!props.rowBand || !!props.rowBand(row))
@@ -769,7 +771,14 @@ function getFilterClass(filter: FilterConfig): Record<string, boolean> {
           </div>
         </template>
         <!-- The page's own columns, else the declared ones (addColumn / generateColumns, #4685) -->
-        <PageSlot v-if="$slots.columns" name="columns" />
+        <!--
+          The page's columns, their vnodes laid in place (#5753): PrimeVue finds
+          its columns by walking these children, so they cannot sit inside a
+          component of their own (it then counted the actions column twice)
+        -->
+        <template v-if="$slots.columns">
+          <component :is="vnode" v-for="(vnode, i) in pageColumns()" :key="i" />
+        </template>
         <template v-else>
           <Column v-for="col in declaredColumns" :key="col.field" :field="col.field" :header="col.header"
             :sortable="!!col.sortable" :style="col.style">
