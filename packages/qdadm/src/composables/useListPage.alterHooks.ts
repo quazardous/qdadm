@@ -33,6 +33,8 @@ export interface UseListAlterHooksDeps {
   filterValues: Ref<Record<string, unknown>>
   headerActionsMap: Ref<Map<string, HeaderActionConfig>>
   actionRegistry: UseActionRegistryReturn<ActionConfig, unknown, ResolvedAction>
+  /** The rows drawn in lots (#5757): a hook may change the lot size, or turn it off */
+  progressiveRows?: Ref<number | false>
 }
 
 export interface UseListAlterHooksReturn {
@@ -50,6 +52,7 @@ export function useListAlterHooks(deps: UseListAlterHooksDeps): UseListAlterHook
     filterValues,
     headerActionsMap,
     actionRegistry,
+    progressiveRows,
   } = deps
   const actionsMap = actionRegistry.actionsMap
 
@@ -62,6 +65,7 @@ export function useListAlterHooks(deps: UseListAlterHooksDeps): UseListAlterHook
       filters: Array.from(filtersMap.value.values()),
       actions: Array.from(actionsMap.value.values()),
       headerActions: Array.from(headerActionsMap.value.values()),
+      ...(progressiveRows ? { progressiveRows: progressiveRows.value } : {}),
     }
 
     // Include entity context in the snapshot for hooks
@@ -80,6 +84,7 @@ export function useListAlterHooks(deps: UseListAlterHooksDeps): UseListAlterHook
         filters?: FilterConfig[]
         actions?: ActionConfig[]
         headerActions?: HeaderActionConfig[]
+        progressiveRows?: number | false
       }
     )
   }
@@ -115,7 +120,12 @@ export function useListAlterHooks(deps: UseListAlterHooksDeps): UseListAlterHook
     filters?: FilterConfig[]
     actions?: ActionConfig[]
     headerActions?: HeaderActionConfig[]
+    progressiveRows?: number | false
   }): void {
+    if (progressiveRows && alteredConfig.progressiveRows !== undefined) {
+      progressiveRows.value = alteredConfig.progressiveRows
+    }
+
     if (alteredConfig.columns) {
       columnsMap.value.clear()
       for (const col of alteredConfig.columns) {

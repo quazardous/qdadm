@@ -392,6 +392,13 @@ export interface UseListPageOptions<T = unknown> {
    */
   refresh?: boolean
   /**
+   * The rows drawn in lots (#5757): a page of more than 30 rows draws its
+   * first lot at once, the rest lot by lot, a paint between each, so the
+   * first screen shows without waiting for all of them. A number is the lot
+   * size (default 20); `false` draws every row at once.
+   */
+  progressiveRows?: number | false
+  /**
    * The rows drawn as a tree (#5639): cut on their path (`path`, `separator`),
    * or nested already (`children`). Every row is read, with no paginator; the
    * search runs on the client, on the path too.
@@ -477,6 +484,8 @@ export interface ListPageProps {
   /** The refresh button shown (#5462), and its read in flight */
   refreshable: boolean
   refreshing: boolean
+  /** The rows drawn in lots of this size (#5757), or all at once (`false`) */
+  progressiveRows: number | false
   /** The paginator shown: not for a tree */
   paginator?: boolean
   /** The rows as a tree (#5639), drawn in place of the table */

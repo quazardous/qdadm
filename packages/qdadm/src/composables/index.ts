@@ -64,6 +64,14 @@ export {
   type ListTreeDrafts,
   type UseListTreeReturn,
 } from './useListPage.tree'
+export {
+  useProgressiveRows,
+  progressiveLot,
+  PROGRESSIVE_ROWS_LOT,
+  PROGRESSIVE_ROWS_ABOVE,
+  type ProgressiveRowsOptions,
+  type ProgressiveRowsReturn,
+} from './useProgressiveRows'
 export { usePageTitle, type UsePageTitleReturn, type TitleParts, type TitleInput } from './usePageTitle'
 export { useFormatBytes } from './useFormatBytes'
 export { useApp, type UseAppReturn } from './useApp'

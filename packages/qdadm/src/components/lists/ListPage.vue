@@ -36,6 +36,7 @@ import QdSearchFilter from './filters/QdSearchFilter.vue'
 import QdFilterSelect from './filters/QdFilterSelect.vue'
 import { searches } from './filters/remoteChoices'
 import { shapeFilterValue } from './filters/contract'
+import { useProgressiveRows } from '../../composables/useProgressiveRows'
 import { isMultiple } from '../../composables/useListPage.filters'
 import type { FilterConfig, CardConfig, ResolvedAction, ResolvedHeaderAction, ColumnConfig } from '../../composables/useListPage'
 
@@ -126,6 +127,13 @@ const props = defineProps({
   /** A refresh button at the end of the filter bar (#5462), emitting `refresh`; spinning while `refreshing` */
   refreshable: { type: Boolean, default: false },
   refreshing: { type: Boolean, default: false },
+  /**
+   * The rows drawn in lots (#5757): a page of more than 30 rows draws this
+   * many at once, then the rest lot by lot, a paint between each. `false`
+   * draws every row at once. Lazy tables only: one that pages or sorts its
+   * rows itself needs them all.
+   */
+  progressiveRows: { type: [Number, Boolean] as PropType<number | false>, default: 20 },
   /** The rows as a tree (#5639), from useListPage's `tree`: drawn in place of the table */
   tree: { type: Object as PropType<ListTreeView | null>, default: null },
 
@@ -483,6 +491,31 @@ function onBandClick(row: unknown, event: MouseEvent): void {
   if ((event.target as HTMLElement | null)?.closest('a, button, input, select, textarea, label, [role="button"]')) return
   emit('row-click', row, event)
 }
+// ── Rows drawn in lots (#5757) ───────────────────────────────────────────
+/**
+ * A page of 100 rows took 2 s to mount in one task, the page frozen. The
+ * table gets the first lot, then a lot more after each paint: the first
+ * screen shows at once and the page answers between lots. Only the drawing
+ * is cut: the selection, the select-all and whatever reads `items` see the
+ * whole page.
+ */
+const { shown: shownItems, pending: rowsPending } = useProgressiveRows(() => props.items, {
+  lot: () => (props.lazy && !props.tree ? props.progressiveRows : false),
+  keyOf,
+})
+/**
+ * While lots remain, the header checkbox is ListPage's: PrimeVue's selects
+ * the rows it was given, and says all selected once those are
+ */
+const selectAllState = computed<boolean | null>(() => {
+  if (!rowsPending.value || !props.selectable) return null
+  const chosen = new Set((props.selected ?? []).map(keyOf))
+  return props.items.length > 0 && props.items.every((r) => chosen.has(keyOf(r)))
+})
+function onSelectAllChange(event: { checked: boolean }): void {
+  emit('update:selected', event.checked ? [...props.items] : [])
+}
+
 /** The band describes its row, for screen readers */
 const tableEl = ref<{ $el?: HTMLElement } | null>(null)
 function linkBands(): void {
@@ -695,7 +728,7 @@ function getFilterClass(filter: FilterConfig): string {
       </QdListTree>
       <DataTable
         v-else
-        :value="items"
+        :value="shownItems"
         :loading="loading"
         :dataKey="dataKey"
         :paginator="paginator"
@@ -708,6 +741,9 @@ function getFilterClass(filter: FilterConfig): string {
         :sortOrder="sortOrder"
         :selection="selected"
         @update:selection="onSelectionChange"
+        :selectAll="selectAllState"
+        @select-all-change="onSelectAllChange"
+        :data-rows-pending="rowsPending || undefined"
         @page="onPage"
         @sort="onSort"
         @row-click="onRowClick"

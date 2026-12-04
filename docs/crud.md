@@ -656,7 +656,34 @@ useListPage({
   syncUrlParams: true,         // Put filters + search in the URL (see below)
   subtitle: 'Custom subtitle', // Override manager.description (null = no subtitle)
   refresh: false,              // No refresh button (default: shown, unless features.lists.refresh is false)
+  progressiveRows: 20,         // Rows drawn in lots of 20 on a long page; false = all at once
 })
+```
+
+#### Rows drawn in lots
+
+A page of more than 30 rows draws its first 20 at once, then 20 more after
+each paint, until all are drawn: the first screen shows without waiting for
+the hundredth row, and the page answers between lots. Only the drawing is
+cut: the selection, the header checkbox (every row of the page) and
+whatever reads `list.items` see the whole page. While lots remain, the table
+carries `data-rows-pending`. New rows (a page, a filter, a sort) start over
+from the first lot; a refresh that brings the same rows on top keeps them
+drawn.
+
+`progressiveRows` is the lot size, `false` draws every row at once. It is the
+list's setting, else the app's (`features: { lists: { progressiveRows } }`),
+else 20; the `list:alter` hook, and `<entity>:list:alter` for one entity, see
+it in their snapshot and have the last word:
+
+```ts
+hooks.register('books:list:alter', (config) => ({ ...config, progressiveRows: false }))
+```
+
+A list of your own draws its rows the same way with `useProgressiveRows`:
+
+```ts
+const { shown, pending } = useProgressiveRows(() => rows.value, { lot: 20, keyOf: (r) => r.id })
 ```
 
 #### Refresh

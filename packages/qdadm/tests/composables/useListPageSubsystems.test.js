@@ -248,4 +248,21 @@ describe('useListAlterHooks (#1195)', () => {
     expect(deps.columnsMap.value.get('title')).toMatchObject({ header: 'Title' })
     expect(deps.headerActionsMap.value.get('export')).toMatchObject({ label: 'Export' })
   })
+
+  it('list:alter sets how a list draws its rows in lots (#5757), per entity too', async () => {
+    const seen = []
+    const hooks = {
+      alter: vi.fn(async (name, config) => {
+        seen.push([name, config.progressiveRows])
+        return name === 'books:list:alter' ? { ...config, progressiveRows: false } : { ...config, progressiveRows: 50 }
+      }),
+      hasHook: (name) => name === 'books:list:alter',
+    }
+    const { deps } = makeHookDeps(hooks)
+    const progressiveRows = ref(20)
+    const h = useListAlterHooks({ ...deps, progressiveRows })
+    await h.invokeListAlterHook()
+    expect(seen).toEqual([['list:alter', 20], ['books:list:alter', 50]])
+    expect(progressiveRows.value).toBe(false)
+  })
 })

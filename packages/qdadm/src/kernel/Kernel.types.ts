@@ -108,8 +108,12 @@ export interface Features {
    * again whenever it changes: global ones always, contextual ones in theirs
    */
   edgeBar?: EdgeBarConfig
-  /** Entity lists (#5462): `refresh: false` hides the refresh button on every list that does not say otherwise */
-  lists?: { refresh?: boolean }
+  /**
+   * Entity lists, for every list that does not say otherwise: `refresh: false`
+   * hides the refresh button (#5462); `progressiveRows` is the size of the
+   * lots a long page's rows are drawn in, `false` to draw them at once (#5757)
+   */
+  lists?: { refresh?: boolean; progressiveRows?: number | false }
   /** Every domain bar's look, unless its domain says otherwise (#5396) */
   domainBar?: { look?: 'toolbox' | 'card' | 'ribbon' }
   /**

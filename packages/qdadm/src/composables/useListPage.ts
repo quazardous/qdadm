@@ -112,6 +112,7 @@ import {
 import { useActionRegistry } from './useActionRegistry'
 import { useListFilters } from './useListPage.filters'
 import { useListAlterHooks } from './useListPage.alterHooks'
+import { PROGRESSIVE_ROWS_LOT } from './useProgressiveRows'
 import { useOrchestrator } from '../orchestrator/useOrchestrator.js'
 import { createOrchestratorToast } from './useOrchestratorToast'
 import { useRun } from '../run/useRun'
@@ -1354,6 +1355,12 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     }
   })
 
+  // ============ ROWS DRAWN IN LOTS (#5757) ============
+  // The list's `progressiveRows`, else the app's `features.lists.progressiveRows`,
+  // else lots of 20; the list:alter hooks have the last word
+  const listFeatures = inject<{ lists?: { refresh?: boolean; progressiveRows?: number | false } } | null>('qdadmFeatures', null)
+  const progressiveRows = ref<number | false>(config.progressiveRows ?? listFeatures?.lists?.progressiveRows ?? PROGRESSIVE_ROWS_LOT)
+
   // ============ HOOKS (#1195 — extracted subsystem) ============
   const alterHooks = useListAlterHooks({
     hooks,
@@ -1364,6 +1371,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     filterValues,
     headerActionsMap,
     actionRegistry,
+    progressiveRows,
   })
   const { invokeListAlterHook, invokeFilterAlterHook } = alterHooks
 
@@ -1630,7 +1638,6 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
 
   // ============ REFRESH (#5462) ============
   // Shown by default; the list's `refresh`, else the app's `features.lists.refresh`, say otherwise
-  const listFeatures = inject<{ lists?: { refresh?: boolean } } | null>('qdadmFeatures', null)
   const refreshable = config.refresh ?? listFeatures?.lists?.refresh ?? true
 
   /**
@@ -1698,6 +1705,7 @@ export function useListPage<T = unknown>(config: UseListPageOptions<T>): UseList
     rowBandPosition: config.rowBandPosition ?? 'below',
     refreshable,
     refreshing: refreshing.value,
+    progressiveRows: progressiveRows.value,
     paginator: !listTree,
     tree: listTree ? listTree.view.value : null,
     selected: selected.value,

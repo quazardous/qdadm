@@ -276,6 +276,14 @@ export {
   type UseListTreeReturn,
 } from './composables/useListPage.tree'
 export {
+  useProgressiveRows,
+  progressiveLot,
+  PROGRESSIVE_ROWS_LOT,
+  PROGRESSIVE_ROWS_ABOVE,
+  type ProgressiveRowsOptions,
+  type ProgressiveRowsReturn,
+} from './composables/useProgressiveRows'
+export {
   usePageTitle,
   type UsePageTitleReturn,
   type TitleParts,

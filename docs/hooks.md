@@ -83,7 +83,7 @@ Invoked with `hooks.alter()`.
 
 | Hook | Purpose | Data |
 |------|---------|------|
-| `list:alter` | Modify list page config | `{ columns, filters, ... }` |
+| `list:alter` | Modify list page config | `{ columns, filters, actions, headerActions, progressiveRows }` ([rows drawn in lots](./crud.md#rows-drawn-in-lots)) |
 | `form:alter` | Modify form config | `{ fields, layout, ... }` |
 | `menu:alter` | Modify navigation | `{ items, sections }` |
 
