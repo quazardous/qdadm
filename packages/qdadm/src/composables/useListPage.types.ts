@@ -393,7 +393,7 @@ export interface UseListPageOptions<T = unknown> {
   refresh?: boolean
   /**
    * The rows drawn in lots (#5757): a page of more than 30 rows draws its
-   * first lot at once, the rest lot by lot, a paint between each, so the
+   * first lot at once, the rest following on their own, a lot per frame until all are drawn, so the
    * first screen shows without waiting for all of them. A number is the lot
    * size (default 20); `false` draws every row at once.
    */

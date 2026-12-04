@@ -3,7 +3,8 @@
  *
  * A page of 100 rows took 2 s to mount in one task, the page frozen until
  * all were drawn. Drawn in lots, the first lot shows at once and the rest
- * follow, a lot after each paint: the page answers between lots, and the
+ * follow on their own, a lot per frame, until all are drawn: the page
+ * answers between lots, and the
  * work as a whole grows a little: a table that draws a lot passes again on
  * the rows already drawn (PrimeVue's paginated DataTable cuts its rows anew
  * at each of its renders and hands them to every row), about a third of what

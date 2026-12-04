@@ -662,9 +662,10 @@ useListPage({
 
 #### Rows drawn in lots
 
-A page of more than 30 rows draws its first 20 at once, then 20 more after
-each paint, until all are drawn: the first screen shows without waiting for
-the hundredth row, and the page answers between lots. Only the drawing is
+A page of more than 30 rows draws its first 20 at once, and the rest follow
+on their own, a lot of 20 per frame, until all are drawn: nothing waits for a
+scroll. The first lot frees the screen without waiting for the hundredth
+row, and the frame between lots lets the page answer a click or a key. Only the drawing is
 cut: the selection, the header checkbox (every row of the page) and
 whatever reads `list.items` see the whole page. While lots remain, the table
 carries `data-rows-pending`. New rows (a page, a filter, a sort) start over

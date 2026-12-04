@@ -129,7 +129,7 @@ const props = defineProps({
   refreshing: { type: Boolean, default: false },
   /**
    * The rows drawn in lots (#5757): a page of more than 30 rows draws this
-   * many at once, then the rest lot by lot, a paint between each. `false`
+   * many at once, the rest following on their own, a lot per frame. `false`
    * draws every row at once. Lazy tables only: one that pages or sorts its
    * rows itself needs them all.
    */
@@ -494,7 +494,7 @@ function onBandClick(row: unknown, event: MouseEvent): void {
 // ── Rows drawn in lots (#5757) ───────────────────────────────────────────
 /**
  * A page of 100 rows took 2 s to mount in one task, the page frozen. The
- * table gets the first lot, then a lot more after each paint: the first
+ * table gets the first lot, the rest following on their own, a lot per frame: the first
  * screen shows at once and the page answers between lots. Only the drawing
  * is cut: the selection, the select-all and whatever reads `items` see the
  * whole page.
