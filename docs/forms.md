@@ -236,7 +236,7 @@ app (a page, the main file). Without it, the field says which import is missing.
 | `defaultMode` | Initial face (default `structured`) |
 | `rawHeight` | The raw editor's height (default `400px`) |
 | `rawOptions` | The format's own options; JSON: `{ mode: 'text' \| 'tree' \| 'table' }`; YAML: `{ modes: ['text', 'tree', 'form'] }`, the views offered (default the text, and the tree with a `schema`) |
-| `guardInvalid` | Block leaving the raw face while its text is invalid (default `true`); `@invalid` says when it changes |
+| `guardInvalid` | Block leaving the raw face while its text is invalid (default `true`); a refused switch shows why, until the text parses, never while typing; `@invalid` says when it changes |
 
 The YAML face writes the value as YAML and reads back each valid text; a comment
 typed there does not survive a trip through the structured face, which holds

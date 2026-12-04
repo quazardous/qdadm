@@ -70,13 +70,14 @@ describe('JsonStructuredField', () => {
       await wrapper.find('.trigger-error').trigger('click')
       await nextTick()
 
-      // Error banner visible
-      expect(wrapper.find('.p-message-error').exists()).toBe(true)
-      expect(wrapper.text()).toContain('Invalid JSON')
+      // No banner while typing (#5763): only a refused switch shows it
+      expect(wrapper.find('.p-message-error').exists()).toBe(false)
 
       // Try to switch to structured view
       await wrapper.find('.mode-option.structured').trigger('click')
       await nextTick()
+      expect(wrapper.find('.p-message-error').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Invalid JSON')
 
       // Still in json view — slot should NOT be rendered
       expect(wrapper.find('.structured-slot').exists()).toBe(false)
@@ -88,6 +89,9 @@ describe('JsonStructuredField', () => {
 
       await wrapper.find('.trigger-error').trigger('click')
       await nextTick()
+      await wrapper.find('.mode-option.structured').trigger('click')
+      await nextTick()
+      expect(wrapper.find('.p-message-error').exists()).toBe(true)
       // Fix the JSON
       await wrapper.find('.trigger-valid').trigger('click')
       await nextTick()
@@ -140,6 +144,8 @@ describe('JsonStructuredField', () => {
       })
 
       await wrapper.find('.trigger-error').trigger('click')
+      await nextTick()
+      await wrapper.find('.mode-option.structured').trigger('click')
       await nextTick()
 
       expect(wrapper.text()).toContain('Custom oops')

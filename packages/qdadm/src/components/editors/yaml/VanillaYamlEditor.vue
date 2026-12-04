@@ -154,6 +154,31 @@ function labels() {
   }
 }
 
+/** The schema's checks, in the app's language (#5763) */
+function schemaMessages() {
+  const m = (key: string, fallback: string, param: string) => (value: string | number) => tOr(`core.yamlEditor.schema.${key}`, fallback, { [param]: value })
+  return {
+    type: m('type', 'Must be {expected}', 'expected'),
+    enum: m('enum', 'Must be one of: {values}', 'values'),
+    const: m('const', 'Must be {value}', 'value'),
+    minimum: m('minimum', 'Must be ≥ {n}', 'n'),
+    maximum: m('maximum', 'Must be ≤ {n}', 'n'),
+    exclusiveMinimum: m('exclusiveMinimum', 'Must be > {n}', 'n'),
+    exclusiveMaximum: m('exclusiveMaximum', 'Must be < {n}', 'n'),
+    multipleOf: m('multipleOf', 'Must be a multiple of {n}', 'n'),
+    minLength: m('minLength', 'At least {n} characters', 'n'),
+    maxLength: m('maxLength', 'At most {n} characters', 'n'),
+    pattern: m('pattern', 'Must match {pattern}', 'pattern'),
+    required: m('required', '"{key}" is required', 'key'),
+    additional: m('additional', '"{key}" is not allowed here', 'key'),
+    propertyName: m('propertyName', '"{key}" is not an allowed name here', 'key'),
+    minItems: m('minItems', 'At least {n} items', 'n'),
+    maxItems: m('maxItems', 'At most {n} items', 'n'),
+    oneOf: m('oneOf', 'Must match one of: {variants}', 'variants'),
+    deprecated: m('deprecated', '"{key}" is deprecated', 'key'),
+  }
+}
+
 /** The secret options, as the lib takes them */
 const secretProps = () => ({
   secretMask: props.secretMask,
@@ -187,6 +212,7 @@ onMounted(() => {
       completion: props.completion,
       removeButton: props.removeButton,
       labels: labels(),
+      schemaMessages: schemaMessages(),
       translate,
       onChange: (text, status) => {
         emitted = text
@@ -230,7 +256,7 @@ watch(
   () => props.removeButton,
   (removeButton) => editor?.updateProps({ removeButton: removeButton ?? 'after' })
 )
-watch(locale, () => editor?.updateProps({ labels: labels() }))
+watch(locale, () => editor?.updateProps({ labels: labels(), schemaMessages: schemaMessages() }))
 watch(
   () => props.mode,
   (mode) => mode && editor?.setMode(mode)

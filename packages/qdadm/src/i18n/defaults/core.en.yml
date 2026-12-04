@@ -410,6 +410,26 @@ core:
     empty: (empty)
     alias: An alias, edit it in the text view
     count: "{count} entry | {count} entries"
+    # The schema's checks in the text, the tree and the form (#5763)
+    schema:
+      type: "Must be {expected}"
+      enum: "Must be one of: {values}"
+      const: "Must be {value}"
+      minimum: "Must be ≥ {n}"
+      maximum: "Must be ≤ {n}"
+      exclusiveMinimum: "Must be > {n}"
+      exclusiveMaximum: "Must be < {n}"
+      multipleOf: "Must be a multiple of {n}"
+      minLength: "At least {n} characters"
+      maxLength: "At most {n} characters"
+      pattern: "Must match {pattern}"
+      required: '"{key}" is required'
+      additional: '"{key}" is not allowed here'
+      propertyName: '"{key}" is not an allowed name here'
+      minItems: "At least {n} items"
+      maxItems: "At most {n} items"
+      oneOf: "Must match one of: {variants}"
+      deprecated: '"{key}" is deprecated'
     loading: Loading
     loadError: "Could not load: {message}"
     readOnly: Read only

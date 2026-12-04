@@ -410,6 +410,26 @@ core:
     empty: (vide)
     alias: Un alias, à modifier dans la vue texte
     count: "{count} entrée | {count} entrées"
+    # The schema's checks in the text, the tree and the form (#5763)
+    schema:
+      type: "Doit être {expected}"
+      enum: "Doit être l'une de ces valeurs : {values}"
+      const: "Doit être {value}"
+      minimum: "Doit être ≥ {n}"
+      maximum: "Doit être ≤ {n}"
+      exclusiveMinimum: "Doit être > {n}"
+      exclusiveMaximum: "Doit être < {n}"
+      multipleOf: "Doit être un multiple de {n}"
+      minLength: "Au moins {n} caractères"
+      maxLength: "Au plus {n} caractères"
+      pattern: "Doit correspondre à {pattern}"
+      required: "« {key} » est requis"
+      additional: "« {key} » n'est pas permis ici"
+      propertyName: "« {key} » n'est pas un nom permis ici"
+      minItems: "Au moins {n} éléments"
+      maxItems: "Au plus {n} éléments"
+      oneOf: "Doit correspondre à l'un de : {variants}"
+      deprecated: "« {key} » est obsolète"
     loading: Chargement
     loadError: "Chargement impossible : {message}"
     readOnly: Lecture seule

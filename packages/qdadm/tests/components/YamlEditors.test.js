@@ -184,6 +184,23 @@ describe('VanillaYamlEditor (#4303)', () => {
     expect(quiet.find('.vye-status').text()).toBe('')
   })
 
+  it("the schema's checks in the catalogue language, propertyNames from 0.16 among them (#5763)", async () => {
+    const i18n = new I18n({ defaultLocale: 'fr' })
+    await i18n.bootstrap()
+    const schema = {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+      propertyNames: { enum: ['chronopost', 'dpd'] },
+      properties: { port: { type: 'integer', minimum: 1 } },
+    }
+    const w = mount(VanillaYamlEditor, { props: { modelValue: 'chronopost: CH00\nzz: x\nport: 0\n', schema, modes: ['text'] }, global: { provide: { [I18N_INJECTION_KEY]: i18n } }, attachTo: document.body })
+    mounted.push(w)
+    await nextTick()
+    const messages = w.vm.editor().status().problems.map((p) => p.message)
+    expect(messages).toContain('« zz » n\'est pas un nom permis ici')
+    expect(messages).toContain('Doit être ≥ 1')
+  })
+
   it("vanilla 0.11's secret labels come from the catalogue: the set line, Replace, the text's marker (#5662)", async () => {
     const i18n = new I18n({ defaultLocale: 'fr' })
     await i18n.bootstrap()

@@ -25,7 +25,7 @@
  *   YAML: { modes: ['text', 'tree', 'form'] }, default text, and tree with a schema)
  * - label, showToggle
  * - guardInvalid: stay on the raw face while its text is invalid (default true)
- * - invalidMessage: the message then shown (default from the catalogue)
+ * - invalidMessage: the message shown when a switch is refused (default from the catalogue)
  *
  * Events: update:modelValue, update:rawValue, update:mode, invalid (true / false)
  *
@@ -126,12 +126,28 @@ const { tOr } = useI18n()
 const face = computed(() => getStructuredFace(props.format))
 const internalMode = ref<StructuredViewMode>(props.defaultMode)
 const invalid = ref(false)
+/**
+ * A switch to the structured face refused while the text is invalid: what
+ * shows the message (#5763). Shown while typing, it came back at each key
+ * half typed; it goes once the text parses.
+ */
+const refused = ref(false)
+/**
+ * The toggle drawn again after a refused switch: PrimeVue's SelectButton
+ * keeps the option it was clicked to, the face did not change, so it showed
+ * the structured face chosen and the next click on it did nothing
+ */
+const toggleKey = ref(0)
 
 const viewMode = computed<StructuredViewMode>({
   get: () => props.mode ?? internalMode.value,
   set: (next) => {
     // Leaving the raw face with an invalid text would drop what the user typed
-    if (props.guardInvalid && invalid.value && viewMode.value === 'raw' && next === 'structured') return
+    if (props.guardInvalid && invalid.value && viewMode.value === 'raw' && next === 'structured') {
+      refused.value = true
+      toggleKey.value++
+      return
+    }
     if (props.mode !== null) emit('update:mode', next)
     else internalMode.value = next
   },
@@ -219,6 +235,7 @@ const rootEl = ref<HTMLElement | null>(null)
 function onInvalid(next: boolean): void {
   if (invalid.value === next) return
   invalid.value = next
+  if (!next) refused.value = false
   emit('invalid', next)
 }
 
@@ -231,6 +248,7 @@ defineExpose({ viewMode, invalid })
       <label v-if="label" class="field-label">{{ label }}</label>
       <SelectButton
         v-if="showToggle"
+        :key="toggleKey"
         v-model="viewMode"
         :options="options"
         optionLabel="label"
@@ -246,7 +264,7 @@ defineExpose({ viewMode, invalid })
     </div>
 
     <div v-if="viewMode === 'raw'" class="raw-view">
-      <QdMessage v-if="guardInvalid && invalid" severity="error" :closable="false" class="raw-error">
+      <QdMessage v-if="guardInvalid && invalid && refused" severity="error" :closable="false" class="raw-error">
         {{ message }}
       </QdMessage>
       <ul v-if="schema && problems.length" class="raw-problems" data-raw-problems>

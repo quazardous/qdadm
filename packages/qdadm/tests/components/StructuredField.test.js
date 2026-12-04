@@ -52,11 +52,27 @@ describe('StructuredField (#5333)', () => {
     editor.vm.$emit('update:modelValue', '- [broken')
     await nextTick()
     expect(wrapper.emitted('invalid').at(-1)).toEqual([true])
-    expect(wrapper.text()).toContain('Invalid YAML')
-    // The guard keeps the raw face while the text is invalid
+    // No banner while typing (#5763): a key half typed is not an error to shout
+    expect(wrapper.text()).not.toContain('Invalid YAML')
+    // The guard keeps the raw face while the text is invalid, and says why
+    const toggle = wrapper.find('.opt-structured').element.parentElement
     await wrapper.find('.opt-structured').trigger('click')
+    // The toggle is drawn again: PrimeVue's would keep the option clicked
+    expect(wrapper.find('.opt-structured').element.parentElement).not.toBe(toggle)
     expect(wrapper.find('.raw-view').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Invalid YAML')
+    // Still invalid, typing on: the banner stays until the text parses
+    editor.vm.$emit('update:modelValue', '- [broken, more')
+    await nextTick()
+    expect(wrapper.text()).toContain('Invalid YAML')
 
+    editor.vm.$emit('update:modelValue', '- keys:read\n')
+    await nextTick()
+    expect(wrapper.text()).not.toContain('Invalid YAML')
+    // Broken again: no banner until a switch is refused again
+    editor.vm.$emit('update:modelValue', '- [broken')
+    await nextTick()
+    expect(wrapper.text()).not.toContain('Invalid YAML')
     editor.vm.$emit('update:modelValue', '- keys:read\n')
     await nextTick()
     await wrapper.find('.opt-structured').trigger('click')
